@@ -259,9 +259,11 @@ function Login() {
       <div className="content">
         <label>E-Mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label>Passwort<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-        {msg && <p role="alert">{msg}</p>}
-        <button className="btn" onClick={() => go("in")}>Anmelden</button>
-        <button className="btn" onClick={() => go("up")}>Konto erstellen</button>
+        {msg && <p className="loginmsg" role="alert">{msg}</p>}
+        <div className="loginbtns">
+          <button className="btn" onClick={() => go("in")}>Anmelden</button>
+          <button className="btn alt" onClick={() => go("up")}>Konto erstellen</button>
+        </div>
       </div>
     </div>
   );
