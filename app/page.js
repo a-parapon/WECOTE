@@ -281,10 +281,14 @@ function Planner({ cloud, onLogout, today }) {
                   {cells.map((k, i) => k === null ? <span key={"e" + i} /> : (
                     <button key={k} className={"calday" + (k === sel ? " sel" : "") + (k === todayKey ? " today" : "")} onClick={() => setSel(k)} aria-label={dayLabel(k)}>
                       <span>{Number(k.slice(8))}</span>
-                      <span className="dots">{markers(k).slice(0, 3).map((id, j) => <i key={j} style={{ background: mod(id)?.color }} />)}</span>
+                      <span className="dots">
+                        {markers(k).slice(0, 2).map((id, j) => <i key={"d" + j} style={{ background: mod(id)?.color }} />)}
+                        {STUDY_PLAN.some((x) => x.date === k && !planDone.includes(x.id)) && <i className="todo" />}
+                      </span>
                     </button>
                   ))}
                 </div>
+                <div className="legend"><span><i className="ld" /> Deadline</span><span><i className="ld todo" /> Lernblock</span></div>
               </div>
               <Section title={(sel === todayKey ? "Heute, " : "") + dayLabel(sel)} />
               {nothing && <p className="empty">Nichts geplant.</p>}
