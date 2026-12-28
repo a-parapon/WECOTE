@@ -181,27 +181,18 @@ input[type=time] { width: 100%; padding: 13px 14px; font: inherit; font-size: 1r
 .upload .icon { color: #fff; stroke-width: 2.2; }
 .upload:hover { background: linear-gradient(to top right, #1e3a8a 0%, #3b5fd0 100%); transform: scale(1.08); }
 
-/* Laptop und iPad: Seitenleiste links, breiterer Inhalt */
+/* Laptop und iPad: Menü bleibt unten, Inhalt breiter und zentriert */
 .navlabel { display: none; }
 @media (min-width: 768px) {
-  .app { max-width: 1060px; padding-bottom: 60px; }
-  .app:has(> .tabs) { padding-left: 230px; }
-  .top, .content { max-width: 780px; }
+  .app { max-width: 1060px; padding-bottom: 130px; }
+  .top, .content { max-width: 780px; margin-left: auto; margin-right: auto; }
   .top { padding-top: 36px; }
-  .tabs { left: max(20px, calc(50% - 530px + 20px)); top: 32px; bottom: auto; transform: none; width: 190px; max-width: 190px; flex-direction: column; gap: 4px; padding: 10px; border-radius: 26px; }
-  .tabs button { flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 22px; }
-  .navicon { width: 46px; }
-  .navlabel { display: inline; font-size: .95rem; font-weight: 500; height: auto; line-height: 1.2; color: #111827; }
-  .tabs button[aria-selected="true"] .navlabel { color: var(--accent); font-weight: 700; }
-  .fabwrap { max-width: 1060px; bottom: 36px; padding-right: 48px; }
+  .tabs { max-width: 420px; }
+  .fabwrap { max-width: 780px; bottom: 100px; padding-right: 24px; }
   .overlay { align-items: center; }
   .sheet { max-width: 460px; border-radius: 28px; margin: 0 16px; }
   .cal { padding: 18px 16px 12px; }
   .calday { height: 52px; }
   .tile { width: 80px; height: 80px; }
-}
-@media (min-width: 768px) and (max-width: 900px) {
-  .app:has(> .tabs) { padding-left: 218px; }
-  .tabs { left: 14px; width: 186px; max-width: 186px; }
 }
 @media (min-width: 768px) { .calday.sel { border-radius: 16px; } }
