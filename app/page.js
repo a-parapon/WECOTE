@@ -494,7 +494,7 @@ function Planner({ cloud, onLogout, today }) {
       </main>
       <nav className="tabs" role="tablist" aria-label="Bereiche">
         {nav.map(([k, t, ic]) => (
-          <button key={k} role="tab" aria-selected={tab === k} aria-label={t} title={t} onClick={() => setTab(k)}><span className="navicon"><Icon name={ic} /></span></button>
+          <button key={k} role="tab" aria-selected={tab === k} aria-label={t} title={t} onClick={() => setTab(k)}><span className="navicon"><Icon name={ic} /></span><span className="navlabel">{t}</span></button>
         ))}
       </nav>
     </div>
