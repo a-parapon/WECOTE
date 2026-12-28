@@ -69,3 +69,4 @@ select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .links { display: flex; gap: 8px; flex-wrap: wrap; }
 .pill.off { color: #9ca3af; background: var(--soft); font-weight: 500; }
 .docs { margin-top: 14px; font-size: .8rem; text-transform: uppercase; color: var(--muted); letter-spacing: .02em; }
+.tile { font-size: 1.2rem; line-height: 1.05; text-align: center; font-weight: 800; }

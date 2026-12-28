@@ -8,6 +8,11 @@ import { fromKey, lecturesSplit, sortedDeadlines, moduleProgress, semesterWeek, 
 const STORAGE_KEY = "hslu-studienplaner-v2";
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr"];
 
+function Tile({ text }) {
+  const h = Math.ceil(text.length / 2);
+  return <span className="tile" aria-hidden="true"><span>{text.slice(0, h) + "-"}<br />{text.slice(h)}</span></span>;
+}
+
 const style = (m) => ({ "--c": m.color, "--t": m.tint });
 const dueText = (key) => {
   const d = fromKey(key);
@@ -118,7 +123,7 @@ function Planner({ cloud, onLogout }) {
     return (
       <>
         <button className="row" style={style(m)} onClick={() => setOpenPdf(!openPdf)} aria-expanded={openPdf} aria-label={m.short + " Links und Dokumente anzeigen"}>
-          <span className="tile">{m.short}</span>
+          <Tile text={m.short} />
           <span className="grow">
             <span className="title">{DAYS[l.weekday]}{l.start ? " " + l.start + (l.end ? " – " + l.end : "") : ""}</span>
             <span className="body">{m.name}{l.room ? " · " + l.room : ""}</span>
@@ -225,7 +230,7 @@ function Planner({ cloud, onLogout }) {
               const p = moduleProgress(deadlines, m.id);
               return (
                 <div className="row stack" style={style(m)} key={m.id}>
-                  <span className="tile">{m.short}</span>
+                  <Tile text={m.short} />
                   <span className="grow">
                     <span className="title">{m.name}</span>
                     <span className="body">{p}% der Leistungsnachweise erledigt</span>
@@ -279,7 +284,7 @@ function Planner({ cloud, onLogout }) {
     return (
       <>
         <button className="row" style={style(m)} onClick={() => setO(!o)} aria-expanded={o}>
-          <span className="tile">{m.short}</span>
+          <Tile text={m.short} />
           <span className="grow"><span className="title">{m.name}</span><span className="body">{(unterlagen[m.id] || []).length} PDFs</span></span>
           <Icon name={o ? "down" : "arrow"} />
         </button>
