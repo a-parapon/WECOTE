@@ -74,3 +74,7 @@ select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .navicon { display: flex; align-items: center; justify-content: center; width: 56px; height: 34px; border-radius: 17px; }
 .tabs button[aria-selected="true"] .navicon { background: #dbe4ff; }
 .navlabel { font-size: .72rem; font-weight: 600; height: 14px; line-height: 14px; }
+.upload { display: inline-block; margin-top: 12px; padding: 8px 16px; border-radius: 18px; border: 1.5px solid var(--accent); color: var(--accent); font-size: .9rem; font-weight: 500; cursor: pointer; }
+.upload input { display: none; }
+.files li.mine { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.files .x { flex: none; border: 0; background: none; color: #b91c1c; font: inherit; font-size: .82rem; cursor: pointer; }

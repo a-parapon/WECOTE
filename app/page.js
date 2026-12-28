@@ -3,10 +3,63 @@ import { unterlagen } from "../lib/unterlagen";
 import { useEffect, useMemo, useState } from "react";
 import { ILIAS_URL, initialModules, initialLectures, initialDeadlines, DEMO_TODAY, SEMESTER_START } from "../lib/data";
 import { supabase, loadAll, saveAll } from "../lib/cloud";
+import { listFiles, uploadFile, deleteFile } from "../lib/files";
 import { fromKey, lecturesSplit, sortedDeadlines, moduleProgress, semesterWeek, validateDeadline } from "../lib/logic";
 
 const STORAGE_KEY = "hslu-studienplaner-v2";
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr"];
+
+function Detail({ m, cloud }) {
+  const z = initialModules.find((x) => x.id === m.id)?.zoom || "";
+  const [mine, setMine] = useState([]);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const refresh = () => listFiles(m.id, cloud).then(setMine).catch((e) => { console.error(e); setMsg("Eigene Dateien konnten nicht geladen werden."); });
+  useEffect(() => { refresh(); }, [m.id]);
+  async function onPick(e) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length) return;
+    setBusy(true); setMsg("");
+    try {
+      for (const f of files) await uploadFile(m.id, f, cloud);
+      await refresh();
+    } catch (err) { setMsg(err.message || "Hochladen fehlgeschlagen."); }
+    setBusy(false);
+  }
+  async function remove(name) {
+    if (!window.confirm(name + " wirklich löschen?")) return;
+    try { await deleteFile(m.id, name, cloud); await refresh(); } catch (err) { setMsg("Löschen fehlgeschlagen."); }
+  }
+  return (
+    <div className="detail">
+      <div className="links">
+        <a className="pill" href={ILIAS_URL} target="_blank" rel="noreferrer">ILIAS</a>
+        {z
+          ? <a className="pill" href={z} target="_blank" rel="noreferrer">Zoom</a>
+          : <span className="pill off">Zoom</span>}
+      </div>
+      <div className="docs">Dokumente</div>
+      <ul className="files">
+        {(unterlagen[m.id] || []).map((f) => (
+          <li key={f.file}><a href={"unterlagen/" + m.id + "/" + encodeURIComponent(f.file)} target="_blank" rel="noreferrer">{f.label}</a></li>
+        ))}
+        {mine.map((f) => (
+          <li key={"u" + f.name} className="mine">
+            <a href={f.url} target="_blank" rel="noreferrer">{f.name}</a>
+            <button className="x" onClick={() => remove(f.name)} aria-label={f.name + " löschen"}>Löschen</button>
+          </li>
+        ))}
+        {!(unterlagen[m.id] || []).length && !mine.length && <li className="muted">Noch keine Dokumente.</li>}
+      </ul>
+      {msg && <p className="error" role="alert" style={{ margin: "8px 0 0" }}>{msg}</p>}
+      <label className="upload">
+        {busy ? "Lädt hoch…" : "Dokument hochladen"}
+        <input type="file" multiple onChange={onPick} disabled={busy} />
+      </label>
+    </div>
+  );
+}
 
 function Tile({ text }) {
   const h = Math.ceil(text.length / 2);
@@ -95,28 +148,6 @@ function Planner({ cloud, onLogout }) {
     setAdding(false);
   }
 
-  const zoomOf = (id) => initialModules.find((x) => x.id === id)?.zoom || "";
-  const Pdfs = ({ m }) => {
-    const z = zoomOf(m.id);
-    return (
-      <div className="detail">
-        <div className="links">
-          <a className="pill" href={ILIAS_URL} target="_blank" rel="noreferrer">ILIAS</a>
-          {z
-            ? <a className="pill" href={z} target="_blank" rel="noreferrer">Zoom</a>
-            : <span className="pill off">Zoom</span>}
-        </div>
-        <div className="docs">Dokumente</div>
-        <ul className="files">
-          {(unterlagen[m.id] || []).map((f) => (
-            <li key={f.file}><a href={"unterlagen/" + m.id + "/" + encodeURIComponent(f.file)} target="_blank" rel="noreferrer">{f.label}</a></li>
-          ))}
-          {!(unterlagen[m.id] || []).length && <li className="muted">Keine PDFs hinterlegt.</li>}
-        </ul>
-      </div>
-    );
-  };
-
   const Lecture = ({ l }) => {
     const m = mod(l.moduleId);
     const [openPdf, setOpenPdf] = useState(false);
@@ -130,7 +161,7 @@ function Planner({ cloud, onLogout }) {
           </span>
           <Icon name={openPdf ? "down" : "arrow"} />
         </button>
-        {openPdf && <div style={style(m)}><Pdfs m={m} /></div>}
+        {openPdf && <div style={style(m)}><Detail m={m} cloud={cloud} /></div>}
       </>
     );
   };
@@ -288,7 +319,7 @@ function Planner({ cloud, onLogout }) {
           <span className="grow"><span className="title">{m.name}</span><span className="body">{(unterlagen[m.id] || []).length} PDFs</span></span>
           <Icon name={o ? "down" : "arrow"} />
         </button>
-        {o && <div style={style(m)}><Pdfs m={m} /></div>}
+        {o && <div style={style(m)}><Detail m={m} cloud={cloud} /></div>}
       </>
     );
   }
