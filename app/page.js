@@ -22,6 +22,7 @@ function Planner({ cloud, onLogout }) {
   const [deadlines, setDeadlines] = useState(initialDeadlines);
   const [loaded, setLoaded] = useState(false);
   const [pick, setPick] = useState("");
+  const [adding, setAdding] = useState(false);
   const [confirmId, setConfirmId] = useState("");
   const [error, setError] = useState("");
   const [form, setForm] = useState({ title: "", moduleId: "wecote", due: "", weight: "" });
@@ -86,6 +87,7 @@ function Planner({ cloud, onLogout }) {
     if (msg) return;
     setDeadlines((ds) => [...ds, { id: "d" + Date.now(), moduleId: form.moduleId, title: form.title.trim(), due: form.due, weight: form.weight === "" ? null : Number(form.weight), done: false }]);
     setForm({ ...form, title: "", due: "" });
+    setAdding(false);
   }
 
   const Pdfs = ({ m }) => (
@@ -180,7 +182,11 @@ function Planner({ cloud, onLogout }) {
             {open.map((d) => <Deadline key={d.id} d={d} />)}
             {list.some((d) => d.done) && <Section title="Erledigt" />}
             {list.filter((d) => d.done).map((d) => <Deadline key={d.id} d={d} />)}
-            <Section title="Abgabe hinzufügen" />
+            <div className="fabwrap"><button className="fab" onClick={() => setAdding(true)} aria-label="Abgabe hinzufügen" title="Abgabe hinzufügen"><Icon name="plus" /></button></div>
+            {adding && (
+              <div className="overlay" onClick={() => { setAdding(false); setError(""); }}>
+                <div className="sheet" role="dialog" aria-label="Abgabe hinzufügen" onClick={(e) => e.stopPropagation()}>
+                  <h2>Abgabe hinzufügen</h2>
             <form onSubmit={submit} noValidate className="form">
               <label htmlFor="titel">Titel</label>
               <input id="titel" type="text" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
@@ -194,7 +200,11 @@ function Planner({ cloud, onLogout }) {
               <input id="weight" type="number" min="0" max="100" value={form.weight} onChange={(e) => setForm({ ...form, weight: e.target.value })} />
               {error && <p className="error" role="alert">{error}</p>}
               <button className="btn" type="submit">Hinzufügen</button>
+              <button className="btn alt" type="button" onClick={() => { setAdding(false); setError(""); }}>Abbrechen</button>
             </form>
+                </div>
+              </div>
+            )}
           </>
         )}
 
@@ -276,6 +286,7 @@ const PATHS = {
   file: "M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M9 13h6M9 17h6",
   arrow: "M5 12h14M13 6l6 6-6 6",
   down: "M6 9l6 6 6-6",
+  plus: "M12 5v14M5 12h14",
   out: "M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9",
 };
 function Icon({ name }) {
