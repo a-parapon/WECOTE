@@ -463,7 +463,10 @@ export default function Page() {
     };
     tick();
     const id = setInterval(tick, 60000);
-    return () => clearInterval(id);
+    const onVisible = () => { if (!document.hidden) tick(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", tick);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", tick); };
   }, []);
   useEffect(() => {
     if (!supabase) return;
