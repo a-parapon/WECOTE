@@ -1,7 +1,7 @@
 "use client";
 import { unterlagen } from "../lib/unterlagen";
 import { useEffect, useMemo, useState } from "react";
-import { ILIAS_URL, initialModules, initialLectures, initialDeadlines, DEMO_TODAY, SEMESTER_START } from "../lib/data";
+import { ILIAS_URL, initialModules, initialLectures, initialDeadlines, LECTURES_END, SEMESTER_START } from "../lib/data";
 import { supabase, loadAll, saveAll } from "../lib/cloud";
 import { listFiles, uploadFile, deleteFile } from "../lib/files";
 import { fromKey, lecturesSplit, sortedDeadlines, moduleProgress, semesterWeek, validateDeadline } from "../lib/logic";
@@ -73,8 +73,7 @@ const dueText = (key) => {
   return `Fällig ${day} ${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.`;
 };
 
-function Planner({ cloud, onLogout }) {
-  const today = DEMO_TODAY;
+function Planner({ cloud, onLogout, today }) {
   const [tab, setTab] = useState("woche");
   const [modules, setModules] = useState(initialModules);
   const [deadlines, setDeadlines] = useState(initialDeadlines);
@@ -126,10 +125,12 @@ function Planner({ cloud, onLogout }) {
   const mod = (id) => modules.find((m) => m.id === id);
   const active = modules.filter((m) => m.active);
   const inactive = modules.filter((m) => !m.active);
-  const split = useMemo(() => lecturesSplit(initialLectures, modules, today), [modules]);
+  const teaching = today >= SEMESTER_START && today <= LECTURES_END;
+  const split = useMemo(() => (teaching ? lecturesSplit(initialLectures, modules, today) : { today: [], later: [] }), [modules, today]);
   const list = useMemo(() => sortedDeadlines(deadlines, modules), [deadlines, modules]);
   const open = list.filter((d) => !d.done);
   const week = semesterWeek(today, SEMESTER_START);
+  const upcoming = open.filter((d) => fromKey(d.due) >= today);
   const dateText = today.toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   const toggle = (id) => setDeadlines((ds) => ds.map((d) => (d.id === id ? { ...d, done: !d.done } : d)));
@@ -174,7 +175,7 @@ function Planner({ cloud, onLogout }) {
         <span className="grow">
           <span className="title">{d.title}</span>
           <span className="body"><b className="dot">{m.short}</b></span>
-          <span className="body">{dueText(d.due)}</span>
+          <span className={"body" + (!d.done && fromKey(d.due) < today ? " late" : "")}>{dueText(d.due)}{!d.done && fromKey(d.due) < today ? " · überfällig" : ""}</span>
         </span>
         {d.weight !== null && d.weight !== "" && <span className="weight">{d.weight}%</span>}
       </label>
@@ -189,7 +190,7 @@ function Planner({ cloud, onLogout }) {
   );
 
   const heads = {
-    woche: ["Woche " + week, dateText],
+    woche: [teaching ? "Woche " + week : "Vorlesungsfreie Zeit", dateText],
     deadlines: ["Deadlines", open.length + " offen, " + (list.length - open.length) + " erledigt"],
     module: ["Module", "Semesterplan HS 2026"],
     material: ["Material", "Kursunterlagen als PDF"],
@@ -210,14 +211,14 @@ function Planner({ cloud, onLogout }) {
         {tab === "woche" && (
           <>
             <Section title="Heute" />
-            {split.today.length === 0 && <p className="empty">Heute keine Vorlesung.</p>}
+            {split.today.length === 0 && <p className="empty">{teaching ? "Heute keine Vorlesung." : "Zurzeit finden keine Vorlesungen statt."}</p>}
             {split.today.map((l) => <Lecture key={l.id} l={l} />)}
             <Section title="Später diese Woche" />
             {split.later.length === 0 && <p className="empty">Keine weiteren Vorlesungen.</p>}
             {split.later.map((l) => <Lecture key={l.id} l={l} />)}
             <Section title="Nächste Deadlines" action="Alle" onAction={() => setTab("deadlines")} />
-            {open.length === 0 && <p className="empty">Alles erledigt.</p>}
-            {open.slice(0, 3).map((d) => <Deadline key={d.id} d={d} />)}
+            {upcoming.length === 0 && <p className="empty">Keine offenen Deadlines.</p>}
+            {upcoming.slice(0, 3).map((d) => <Deadline key={d.id} d={d} />)}
           </>
         )}
 
@@ -373,14 +374,26 @@ function Login() {
 
 export default function Page() {
   const [session, setSession] = useState(undefined);
+  const [today, setToday] = useState(null);
+  useEffect(() => {
+    const tick = () => {
+      const d = new Date();
+      const t = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      setToday((old) => (old && old.getTime() === t.getTime() ? old : t));
+    };
+    tick();
+    const id = setInterval(tick, 60000);
+    return () => clearInterval(id);
+  }, []);
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
-  if (!supabase) return <Planner cloud={false} />;
+  if (!today) return null;
+  if (!supabase) return <Planner cloud={false} today={today} />;
   if (session === undefined) return null;
   if (!session) return <Login />;
-  return <Planner key={session.user.id} cloud onLogout={() => supabase.auth.signOut()} />;
+  return <Planner key={session.user.id} cloud today={today} onLogout={() => supabase.auth.signOut()} />;
 }

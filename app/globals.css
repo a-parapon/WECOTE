@@ -103,3 +103,4 @@ select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1p
 }
 .btn:active, .fab:active { transform: scale(.98); }
 .row:focus-visible, .btn:focus-visible, .fab:focus-visible, .tabs button:focus-visible, .small:focus-visible, .viewall:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.body.late { color: #b91c1c; font-weight: 500; }
