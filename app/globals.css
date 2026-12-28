@@ -137,7 +137,7 @@ select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .upload { display: flex; margin-left: auto; }
 
 /* iOS-Look: grauer Grund, weisse Karten, grosse Rundungen */
-body, .app { background: #f2f2f7; }
+body, .app { background: #ebebeb; }
 .app { box-shadow: none; }
 .content { border-top: 0; }
 .top { background: transparent; }
