@@ -124,7 +124,8 @@ function Planner({ cloud, onLogout }) {
         <input className="box" type="checkbox" checked={d.done} onChange={() => toggle(d.id)} aria-label={d.title + " als erledigt markieren"} />
         <span className="grow">
           <span className="title">{d.title}</span>
-          <span className="body"><b className="dot">{m.short}</b> · {dueText(d.due)}</span>
+          <span className="body"><b className="dot">{m.short}</b></span>
+          <span className="body">{dueText(d.due)}</span>
         </span>
         {d.weight !== null && d.weight !== "" && <span className="weight">{d.weight}%</span>}
       </label>
@@ -208,8 +209,8 @@ function Planner({ cloud, onLogout }) {
                     <span className="title">{m.name}</span>
                     <span className="body">{p}% der Leistungsnachweise erledigt</span>
                     <span className="bar" role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}><i style={{ width: p + "%" }} /></span>
+                    <button className="remove" onClick={() => setActive(m.id, false)} aria-label={m.short + " aus dem Plan entfernen"}>Aus dem Plan entfernen</button>
                   </span>
-                  <button className="viewall" onClick={() => setActive(m.id, false)} aria-label={m.short + " aus dem Plan entfernen"}>Entfernen</button>
                 </div>
               );
             })}
