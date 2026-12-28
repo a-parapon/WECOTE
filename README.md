@@ -2,7 +2,7 @@
 Semesterplaner Projekt 
 
 HSLU Studienplaner (Next.js). Start: `npm install`, dann `npm run dev`. Tests: `npm test`.
-Kurs-PDFs gehören nach `public/unterlagen/<modul>/` und in `lib/unterlagen.js`.
+Kurs-PDFs liegen in `public/unterlagen/<modul>/` und sind in `lib/unterlagen.js` aufgelistet.
 
 ## Supabase
 - Die Tabellen kommen aus `supabase/migrations/` (Supabase GitHub-Integration wendet sie bei Push auf `main` an).
