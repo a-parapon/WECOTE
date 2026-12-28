@@ -177,3 +177,6 @@ select, input[type=text], input[type=date], input[type=number], input[type=email
 .upload:hover { background: #eef2ff; }
 input[type=time] { width: 100%; padding: 13px 14px; font: inherit; font-size: 1rem; border: 1px solid #e5e7eb; border-radius: 14px; background: #f9fafb; margin-bottom: 6px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.upload { width: 48px; height: 48px; border: 0; background: linear-gradient(to top right, #1e3a8a 0%, #3b5fd0 100%); box-shadow: 0 4px 12px rgba(30, 58, 138, .3); color: #fff; }
+.upload .icon { color: #fff; stroke-width: 2.2; }
+.upload:hover { background: linear-gradient(to top right, #1e3a8a 0%, #3b5fd0 100%); transform: scale(1.08); }
