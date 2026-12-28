@@ -165,3 +165,8 @@ select, input[type=text], input[type=date], input[type=number], input[type=email
 .legend { display: flex; gap: 18px; justify-content: center; padding: 8px 0 2px; font-size: .78rem; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .ld { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+.examinfo dl { margin: 0; }
+.examinfo dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 10px; font-weight: 600; }
+.examinfo dd { margin: 2px 0 0; font-size: .95rem; line-height: 1.4; }
+.examinfo span { display: block; }
+.tabs { padding: 10px 4px; }

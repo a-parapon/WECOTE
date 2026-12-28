@@ -222,6 +222,35 @@ function Planner({ cloud, onLogout, today }) {
   const planLeft = futurePlan.filter((x) => !planDone.includes(x.id)).length;
   const daysTo = (key) => Math.round((fromKey(key) - today) / 86400000);
 
+  const ExamCard = ({ e }) => {
+    const m = mod(e.moduleId);
+    const [o, setO] = useState(false);
+    const n = daysTo(e.date);
+    if (!m) return null;
+    return (
+      <>
+        <button className="row" style={style(m)} onClick={() => setO(!o)} aria-expanded={o} aria-label={e.title + " Modulinformationen anzeigen"}>
+          <Tile text={m.short} />
+          <span className="grow">
+            <span className="title">{e.title}</span>
+            <span className="body">{shortDate(e.date)} · {e.start} – {e.end}</span>
+            <span className="body">{e.room}</span>
+          </span>
+          <span className="weight">{n < 0 ? "vorbei" : n === 0 ? "heute" : "in " + n + " T."}</span>
+        </button>
+        {o && (
+          <div className="detail examinfo" style={style(m)}>
+            <dl>
+              <dt>Ort und Zeit</dt><dd>{e.room}, {e.start} – {e.end}</dd>
+              {(e.info || []).map(([k, v]) => (<span key={k}><dt>{k}</dt><dd>{v}</dd></span>))}
+              {e.topics && (<span><dt>Inhalt laut Modulbeschrieb</dt><dd>{e.topics}</dd></span>)}
+            </dl>
+          </div>
+        )}
+      </>
+    );
+  };
+
   const Section = ({ title, action, onAction }) => (
     <div className="section">
       <h2>{title}</h2>
@@ -263,8 +292,8 @@ function Planner({ cloud, onLogout, today }) {
           const selWd = (selDate.getDay() + 6) % 7;
           const selTeaching = selDate >= SEMESTER_START && selDate <= LECTURES_END && selWd <= 4;
           const selLectures = selTeaching ? initialLectures.filter((l) => l.weekday === selWd && activeIds.has(l.moduleId)).sort((a, b) => (a.start || "").localeCompare(b.start || "")) : [];
-          const selDeadlines = list.filter((d) => d.due === sel);
-          const selExams = EXAMS.filter((e) => e.date === sel && !selDeadlines.some((d) => d.moduleId === e.moduleId));
+          const selExams = EXAMS.filter((e) => e.date === sel);
+          const selDeadlines = list.filter((d) => d.due === sel && !selExams.some((e) => e.moduleId === d.moduleId));
           const selSessions = STUDY_PLAN.filter((x) => x.date === sel);
           const nothing = !selLectures.length && !selDeadlines.length && !selExams.length && !selSessions.length;
           const monthName = calMonth.toLocaleDateString("de-CH", { month: "long", year: "numeric" });
@@ -292,12 +321,7 @@ function Planner({ cloud, onLogout, today }) {
               </div>
               <Section title={(sel === todayKey ? "Heute, " : "") + dayLabel(sel)} />
               {nothing && <p className="empty">Nichts geplant.</p>}
-              {selExams.map((e) => { const m = mod(e.moduleId); return (
-                <div key={e.moduleId} className="row" style={style(m)}>
-                  <Tile text={m.short} />
-                  <span className="grow"><span className="title">Prüfung {m.short}</span><span className="body">{e.start} – {e.end} · {e.room}</span></span>
-                </div>
-              ); })}
+              {selExams.map((e) => <ExamCard key={e.id} e={e} />)}
               {selDeadlines.map((d) => <Deadline key={d.id} d={d} />)}
               {selLectures.map((l) => <Lecture key={l.id} l={l} />)}
               {selSessions.map((x) => <Session key={x.id} x={x} />)}
@@ -391,22 +415,7 @@ function Planner({ cloud, onLogout, today }) {
         {tab === "plan" && (
           <>
             <Section title="Prüfungen" />
-            {EXAMS.map((e) => {
-              const m = mod(e.moduleId);
-              const n = daysTo(e.date);
-              if (!m) return null;
-              return (
-                <div className="row stack" style={style(m)} key={e.id}>
-                  <Tile text={m.short} />
-                  <span className="grow">
-                    <span className="title">{e.title}</span>
-                    <span className="body">{shortDate(e.date)} · {e.start} – {e.end}</span>
-                    <span className="body">{e.room} · {e.note}</span>
-                  </span>
-                  <span className="weight">{n < 0 ? "vorbei" : n === 0 ? "heute" : "in " + n + " T."}</span>
-                </div>
-              );
-            })}
+            {EXAMS.map((e) => <ExamCard key={e.id} e={e} />)}
             <Section title="Lernphase" />
             {days.length === 0 && <p className="empty">Die Lernphase ist abgeschlossen.</p>}
             {days.map((k) => (
@@ -428,7 +437,7 @@ function Planner({ cloud, onLogout, today }) {
       </main>
       <nav className="tabs" role="tablist" aria-label="Bereiche">
         {nav.map(([k, t, ic]) => (
-          <button key={k} role="tab" aria-selected={tab === k} aria-label={t} title={t} onClick={() => setTab(k)}><span className="navicon"><Icon name={ic} /></span><span className="navlabel">{tab === k ? t : ""}</span></button>
+          <button key={k} role="tab" aria-selected={tab === k} aria-label={t} title={t} onClick={() => setTab(k)}><span className="navicon"><Icon name={ic} /></span></button>
         ))}
       </nav>
     </div>
