@@ -16,7 +16,7 @@ body { margin: 0; font-family: Inter, "Helvetica Neue", Arial, sans-serif; backg
 .title { display: block; font-weight: 500; font-size: 1.02rem; }
 .body { display: block; color: var(--muted); font-size: .92rem; margin-top: 2px; }
 .dot { color: var(--c); font-weight: 700; }
-.tile { flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--t); color: var(--c); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .72rem; letter-spacing: .02em; }
+.tile { flex: none; width: 72px; height: 72px; border-radius: 10px; background: var(--t); color: var(--c); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .9rem; letter-spacing: 0; }
 .icon { flex: none; color: #111827; }
 .weight { flex: none; font-weight: 600; padding: 5px 12px; border-radius: 16px; color: var(--c); background: var(--t); font-size: .88rem; }
 .row.check { cursor: pointer; }
@@ -28,7 +28,7 @@ body { margin: 0; font-family: Inter, "Helvetica Neue", Arial, sans-serif; backg
 .box:checked::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-1px, -1px); }
 .bar { display: block; height: 6px; border-radius: 3px; background: var(--soft); margin-top: 10px; overflow: hidden; }
 .bar > i { display: block; height: 100%; background: var(--c); }
-.detail { padding: 12px 20px 16px 86px; border-bottom: 1px solid var(--line); background: #fff; }
+.detail { padding: 12px 20px 16px 106px; border-bottom: 1px solid var(--line); background: #fff; }
 .pill { display: inline-block; text-decoration: none; font-weight: 600; font-size: .85rem; padding: 6px 14px; border-radius: 16px; color: var(--c); background: var(--t); }
 .files { list-style: none; margin: 8px 0 0; padding: 0; font-size: .9rem; }
 .files li { padding: 8px 0; border-top: 1px solid var(--line); }
