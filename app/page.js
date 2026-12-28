@@ -104,7 +104,7 @@ function Planner({ cloud, onLogout }) {
           <a className="pill" href={ILIAS_URL} target="_blank" rel="noreferrer">ILIAS</a>
           {z
             ? <a className="pill" href={z} target="_blank" rel="noreferrer">Zoom</a>
-            : <span className="pill off" title="Zoom-Link noch nicht eingetragen">Zoom: kein Link</span>}
+            : <span className="pill off">Zoom</span>}
         </div>
         <div className="docs">Dokumente</div>
         <ul className="files">
