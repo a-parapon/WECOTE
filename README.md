@@ -16,6 +16,6 @@ Branch `supabase`. Ziel: Login und Datenbank statt localStorage.
 - Vor dem Push `npm test` laufen lassen.
 
 ### Stand Supabase
-- `supabase/schema.sql` im Supabase SQL Editor ausführen.
+- Die Tabellen kommen aus `supabase/migrations/` (Supabase GitHub-Integration wendet sie bei Push auf `main` an).
 - Keys aus `.env.example` in `.env.local` (lokal) oder in die Vercel-Umgebungsvariablen eintragen.
 - Ohne Keys läuft die App wie bisher mit localStorage. Mit Keys erscheint der Login, Module und Abgaben liegen in Supabase.
