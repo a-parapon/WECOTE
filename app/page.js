@@ -162,7 +162,7 @@ function Planner({ cloud, onLogout, today, guest }) {
   useEffect(() => {
     if (!loaded) return;
     if (cloud) {
-      const t = setTimeout(() => saveAll(modules, deadlines).catch((e) => { console.error(e); setError("Speichern fehlgeschlagen."); }), 500);
+      const t = setTimeout(() => saveAll(modules, deadlines).catch((e) => { console.error(e); setError("Speichern fehlgeschlagen: " + (e && e.message ? e.message : "unbekannter Fehler")); }), 500);
       return () => clearTimeout(t);
     }
     if (guest) return;
