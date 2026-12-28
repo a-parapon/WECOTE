@@ -22,6 +22,7 @@ function Planner({ cloud, onLogout }) {
   const [deadlines, setDeadlines] = useState(initialDeadlines);
   const [loaded, setLoaded] = useState(false);
   const [pick, setPick] = useState("");
+  const [confirmId, setConfirmId] = useState("");
   const [error, setError] = useState("");
   const [form, setForm] = useState({ title: "", moduleId: "wecote", due: "", weight: "" });
 
@@ -209,7 +210,17 @@ function Planner({ cloud, onLogout }) {
                     <span className="title">{m.name}</span>
                     <span className="body">{p}% der Leistungsnachweise erledigt</span>
                     <span className="bar" role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}><i style={{ width: p + "%" }} /></span>
-                    <button className="remove" onClick={() => setActive(m.id, false)} aria-label={m.short + " aus dem Plan entfernen"}>Aus dem Plan entfernen</button>
+                    {confirmId === m.id ? (
+                      <span className="confirm" role="alertdialog" aria-label="Modul entfernen bestätigen">
+                        <span className="ask">{m.short} wirklich entfernen?</span>
+                        <span className="acts">
+                          <button className="small" onClick={() => setConfirmId("")}>Abbrechen</button>
+                          <button className="small danger" onClick={() => { setActive(m.id, false); setConfirmId(""); }}>Ja, entfernen</button>
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="foot"><button className="small" onClick={() => setConfirmId(m.id)} aria-label={m.short + " aus dem Plan entfernen"}>Entfernen</button></span>
+                    )}
                   </span>
                 </div>
               );
