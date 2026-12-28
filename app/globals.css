@@ -134,3 +134,28 @@ select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .dots { display: flex; gap: 3px; height: 6px; }
 .dots i { width: 6px; height: 6px; border-radius: 50%; display: block; }
 .calday.sel .dots i { box-shadow: 0 0 0 1.5px #fff; }
+.upload { display: flex; margin-left: auto; }
+
+/* iOS-Look: grauer Grund, weisse Karten, grosse Rundungen */
+body, .app { background: #f2f2f7; }
+.app { box-shadow: none; }
+.content { border-top: 0; }
+.top { background: transparent; }
+.top h1 { letter-spacing: -.02em; }
+.section { border-bottom: 0; padding: 18px 22px 8px; }
+.section h2 { font-size: .8rem; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+.row { width: calc(100% - 32px); margin: 0 16px 10px; padding: 14px 16px; border: 0; border-radius: 20px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.tile { border-radius: 18px; }
+.detail { margin: -4px 16px 10px; padding: 14px 16px; border: 0; border-radius: 20px; }
+.empty { margin: 0 16px 10px; padding: 14px 16px; border: 0; border-radius: 20px; background: #fff; }
+.cal { margin: 8px 16px 4px; padding: 14px 10px 10px; border: 0; border-radius: 22px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.calday { border-radius: 14px; }
+.calday.sel { border-radius: 50%; }
+.dayhead { margin: 0 16px; border: 0; border-radius: 14px; background: transparent; padding: 14px 6px 6px; }
+.pill { border-radius: 999px; }
+.sheet { border-radius: 30px 30px 0 0; }
+select, input[type=text], input[type=date], input[type=number], input[type=email], input[type=password] { border-radius: 14px; border-color: #e5e7eb; background: #f9fafb; }
+.btn { border-radius: 999px; }
+.tabs { bottom: 12px; width: calc(100% - 24px); max-width: 406px; padding: 8px 4px; border-radius: 30px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); background: rgba(255, 255, 255, .92); }
+.fabwrap { bottom: 100px; }
+.upload { display: flex; margin-left: auto; }
