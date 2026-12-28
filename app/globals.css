@@ -120,3 +120,9 @@ select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .tabs button { min-width: 0; }
 .navicon { width: 46px; }
 .navlabel { white-space: nowrap; text-align: center; }
+
+/* Auffälligere Überschriften: Linie und Schattierung */
+.section { background: linear-gradient(90deg, #e3e9fb 0%, #f1f4fd 100%); border-left: 5px solid var(--accent); border-top: 1px solid #cdd7f3; border-bottom: 1px solid #cdd7f3; padding: 14px 20px 14px 15px; }
+.section h2 { font-weight: 700; font-size: .95rem; letter-spacing: .05em; color: var(--accent); }
+.section .viewall { background: #fff; border: 1px solid #cdd7f3; }
+.dayhead { background: #eceff3; border-left: 5px solid #9aa7c2; border-bottom: 1px solid #d6dbe4; padding-left: 15px; color: #374151; }

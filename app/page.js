@@ -228,9 +228,9 @@ function Planner({ cloud, onLogout, today }) {
     deadlines: ["Deadlines", open.length + " offen, " + (list.length - open.length) + " erledigt"],
     module: ["Module", "Semesterplan HS 2026"],
     material: ["Material", "Kursunterlagen als PDF"],
-    plan: ["Lernplan", planLeft + " Lernblöcke offen bis zu den Prüfungen"],
+    plan: ["Lernphase", planLeft + " Lernblöcke offen bis zu den Prüfungen"],
   };
-  const nav = [["woche", "Woche", "home"], ["deadlines", "Deadlines", "check"], ["module", "Module", "grid"], ["material", "Material", "file"], ["plan", "Lernplan", "book"]];
+  const nav = [["woche", "Woche", "home"], ["deadlines", "Deadlines", "check"], ["module", "Module", "grid"], ["material", "Material", "file"], ["plan", "Lernphase", "book"]];
 
   return (
     <div className="app">
@@ -253,7 +253,7 @@ function Planner({ cloud, onLogout, today }) {
             {split.later.map((l) => <Lecture key={l.id} l={l} />)}
             {todaySessions.length > 0 && (
               <>
-                <Section title="Heute lernen" action="Lernplan" onAction={() => setTab("plan")} />
+                <Section title="Heute lernen" action="Lernphase" onAction={() => setTab("plan")} />
                 {todaySessions.map((x) => <Session key={x.id} x={x} />)}
               </>
             )}
@@ -356,8 +356,8 @@ function Planner({ cloud, onLogout, today }) {
                 </div>
               );
             })}
-            <Section title="Lernplan" />
-            {days.length === 0 && <p className="empty">Der Lernplan ist abgeschlossen.</p>}
+            <Section title="Lernphase" />
+            {days.length === 0 && <p className="empty">Die Lernphase ist abgeschlossen.</p>}
             {days.map((k) => (
               <div key={k}>
                 <div className="dayhead">{k === todayKey ? "Heute, " : ""}{dayLabel(k)}</div>
