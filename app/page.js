@@ -2,6 +2,7 @@
 import { unterlagen } from "../lib/unterlagen";
 import { useEffect, useMemo, useState } from "react";
 import { initialModules, initialLectures, initialDeadlines, DEMO_TODAY, SEMESTER_START } from "../lib/data";
+import { supabase, loadAll, saveAll } from "../lib/cloud";
 import { fromKey, lecturesSplit, sortedDeadlines, moduleProgress, semesterWeek, validateDeadline } from "../lib/logic";
 
 const STORAGE_KEY = "hslu-studienplaner-v2";
@@ -14,7 +15,7 @@ const dueText = (key) => {
   return `Fällig ${day} ${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.`;
 };
 
-export default function Page() {
+function Planner({ cloud, onLogout }) {
   const today = DEMO_TODAY;
   const [tab, setTab] = useState("woche");
   const [modules, setModules] = useState(initialModules);
@@ -25,6 +26,15 @@ export default function Page() {
   const [form, setForm] = useState({ title: "", moduleId: "wecote", due: "", weight: "" });
 
   useEffect(() => {
+    if (cloud) {
+      loadAll()
+        .then((r) => {
+          if (r.modules.length) { setModules(r.modules); setDeadlines(r.deadlines); }
+          setLoaded(true);
+        })
+        .catch((e) => { console.error(e); setError("Daten konnten nicht geladen werden."); setLoaded(true); });
+      return;
+    }
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -42,6 +52,10 @@ export default function Page() {
 
   useEffect(() => {
     if (!loaded) return;
+    if (cloud) {
+      const t = setTimeout(() => saveAll(modules, deadlines).catch((e) => { console.error(e); setError("Speichern fehlgeschlagen."); }), 500);
+      return () => clearTimeout(t);
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ modules, deadlines }));
     } catch (e) {
@@ -130,6 +144,7 @@ export default function Page() {
     <div className="app">
       <div className="top">
         <h1>Studienplaner</h1>
+        {onLogout && <button className="logout" onClick={onLogout}>Abmelden</button>}
         <p>Woche {week} · Heute: {dateText}<br />Daten aus den Kursunterlagen HS 2026</p>
       </div>
       <div className="content">
@@ -224,4 +239,44 @@ export default function Page() {
       </nav>
     </div>
   );
+}
+
+function Login() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [msg, setMsg] = useState("");
+  async function go(kind) {
+    setMsg("");
+    const r = kind === "up"
+      ? await supabase.auth.signUp({ email, password })
+      : await supabase.auth.signInWithPassword({ email, password });
+    if (r.error) setMsg(r.error.message);
+    else if (kind === "up" && !r.data.session) setMsg("Bitte bestätige deine E-Mail und melde dich dann an.");
+  }
+  return (
+    <div className="app">
+      <div className="top"><h1>Studienplaner</h1><p>Bitte anmelden</p></div>
+      <div className="content">
+        <label>E-Mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label>Passwort<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        {msg && <p role="alert">{msg}</p>}
+        <button className="btn" onClick={() => go("in")}>Anmelden</button>
+        <button className="btn" onClick={() => go("up")}>Konto erstellen</button>
+      </div>
+    </div>
+  );
+}
+
+export default function Page() {
+  const [session, setSession] = useState(undefined);
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  if (!supabase) return <Planner cloud={false} />;
+  if (session === undefined) return null;
+  if (!session) return <Login />;
+  return <Planner key={session.user.id} cloud onLogout={() => supabase.auth.signOut()} />;
 }

@@ -14,3 +14,8 @@ Branch `supabase`. Ziel: Login und Datenbank statt localStorage.
 - Datenschutz kurz klären: welche Daten werden gespeichert, wo liegen sie.
 - Keys nicht ins Repo, sondern in `.env.local` (steht in `.gitignore`).
 - Vor dem Push `npm test` laufen lassen.
+
+### Stand Supabase
+- `supabase/schema.sql` im Supabase SQL Editor ausführen.
+- Keys aus `.env.example` in `.env.local` (lokal) oder in die Vercel-Umgebungsvariablen eintragen.
+- Ohne Keys läuft die App wie bisher mit localStorage. Mit Keys erscheint der Login, Module und Abgaben liegen in Supabase.
