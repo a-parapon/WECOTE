@@ -90,7 +90,7 @@ const dueText = (key) => {
   return `Fällig ${day} ${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.`;
 };
 
-function Planner({ cloud, onLogout, today }) {
+function Planner({ cloud, onLogout, today, guest }) {
   const [tab, setTab] = useState("woche");
   const [modules, setModules] = useState(initialModules);
   const [deadlines, setDeadlines] = useState(initialDeadlines);
@@ -102,16 +102,16 @@ function Planner({ cloud, onLogout, today }) {
   const [sel, setSel] = useState(() => toKey(today));
   const [planDone, setPlanDone] = useState([]);
   useEffect(() => {
-    try { const r = JSON.parse(localStorage.getItem(PLAN_KEY) || "[]"); if (Array.isArray(r)) setPlanDone(r); } catch (e) { /* ignorieren */ }
+    if (!guest) try { const r = JSON.parse(localStorage.getItem(PLAN_KEY) || "[]"); if (Array.isArray(r)) setPlanDone(r); } catch (e) { /* ignorieren */ }
   }, []);
   const [custom, setCustom] = useState([]);
   const [addingPlan, setAddingPlan] = useState(false);
   const [planForm, setPlanForm] = useState({ topic: "", moduleId: "daprad", date: toKey(today), start: "09:00", end: "12:00" });
   const [planError, setPlanError] = useState("");
   useEffect(() => {
-    try { const r = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]"); if (Array.isArray(r)) setCustom(r); } catch (e) { /* ignorieren */ }
+    if (!guest) try { const r = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]"); if (Array.isArray(r)) setCustom(r); } catch (e) { /* ignorieren */ }
   }, []);
-  const saveCustom = (next) => { setCustom(next); try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(next)); } catch (e) { /* ignorieren */ } };
+  const saveCustom = (next) => { setCustom(next); if (!guest) try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(next)); } catch (e) { /* ignorieren */ } };
   const plan = useMemo(() => [...STUDY_PLAN, ...custom].sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start)), [custom]);
   function submitPlan(e) {
     e.preventDefault();
@@ -125,7 +125,7 @@ function Planner({ cloud, onLogout, today }) {
   }
   const togglePlan = (id) => setPlanDone((cur) => {
     const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
-    try { localStorage.setItem(PLAN_KEY, JSON.stringify(next)); } catch (e) { /* ignorieren */ }
+    if (!guest) try { localStorage.setItem(PLAN_KEY, JSON.stringify(next)); } catch (e) { /* ignorieren */ }
     return next;
   });
   const [confirmId, setConfirmId] = useState("");
@@ -142,6 +142,7 @@ function Planner({ cloud, onLogout, today }) {
         .catch((e) => { console.error(e); setError("Daten konnten nicht geladen werden."); setLoaded(true); });
       return;
     }
+    if (guest) { setLoaded(true); return; }
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -164,6 +165,7 @@ function Planner({ cloud, onLogout, today }) {
       const t = setTimeout(() => saveAll(modules, deadlines).catch((e) => { console.error(e); setError("Speichern fehlgeschlagen."); }), 500);
       return () => clearTimeout(t);
     }
+    if (guest) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ modules, deadlines }));
     } catch (e) {
@@ -308,7 +310,7 @@ function Planner({ cloud, onLogout, today }) {
           <h1>{heads[tab][0]}</h1>
           <p>{heads[tab][1]}</p>
         </div>
-        {onLogout && <button className="iconbtn" onClick={onLogout} aria-label="Abmelden" title="Abmelden"><Icon name="out" /></button>}
+        {onLogout && <button className="iconbtn" onClick={onLogout} aria-label={guest ? "Zur Anmeldung" : "Abmelden"} title={guest ? "Zur Anmeldung" : "Abmelden"}><Icon name="out" /></button>}
       </header>
       <main className="content">
         {error && tab !== "deadlines" && <p className="error" role="alert">{error}</p>}
@@ -534,7 +536,7 @@ function Icon({ name }) {
   );
 }
 
-function Login() {
+function Login({ onGuest }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");
@@ -556,6 +558,7 @@ function Login() {
         <div className="loginbtns">
           <button className="btn" type="submit">Anmelden</button>
           <button className="btn alt" type="button" onClick={() => go("up")}>Konto erstellen</button>
+          <button className="btn plain" type="button" onClick={onGuest}>Ohne Anmeldung ansehen</button>
         </div>
       </form>
     </div>
@@ -564,6 +567,7 @@ function Login() {
 
 export default function Page() {
   const [session, setSession] = useState(undefined);
+  const [guest, setGuest] = useState(false);
   const [today, setToday] = useState(null);
   useEffect(() => {
     const tick = () => {
@@ -587,6 +591,7 @@ export default function Page() {
   if (!today) return null;
   if (!supabase) return <Planner cloud={false} today={today} />;
   if (session === undefined) return null;
-  if (!session) return <Login />;
+  if (!session && guest) return <Planner key="guest" guest cloud={false} today={today} onLogout={() => setGuest(false)} />;
+  if (!session) return <Login onGuest={() => setGuest(true)} />;
   return <Planner key={session.user.id} cloud today={today} onLogout={() => supabase.auth.signOut()} />;
 }

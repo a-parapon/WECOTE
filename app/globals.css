@@ -196,3 +196,5 @@ input[type=time] { width: 100%; padding: 13px 14px; font: inherit; font-size: 1r
   .tile { width: 80px; height: 80px; }
 }
 @media (min-width: 768px) { .calday.sel { border-radius: 16px; } }
+.btn.plain { background: transparent; box-shadow: none; color: var(--muted); font-weight: 500; }
+.btn.plain:hover { background: #f3f4f6; filter: none; box-shadow: none; transform: none; }
