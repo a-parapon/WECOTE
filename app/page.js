@@ -536,15 +536,15 @@ function Login() {
   return (
     <div className="app">
       <header className="top"><div><h1>Studienplaner</h1><p>Bitte anmelden</p></div></header>
-      <main className="content login">
-        <label>E-Mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label>Passwort<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+      <form className="content login" onSubmit={(e) => { e.preventDefault(); go("in"); }}>
+        <label>E-Mail<input type="email" name="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label>Passwort<input type="password" name="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {msg && <p className="loginmsg" role="alert" style={{ margin: "14px 0 0" }}>{msg}</p>}
         <div className="loginbtns">
-          <button className="btn" onClick={() => go("in")}>Anmelden</button>
-          <button className="btn alt" onClick={() => go("up")}>Konto erstellen</button>
+          <button className="btn" type="submit">Anmelden</button>
+          <button className="btn alt" type="button" onClick={() => go("up")}>Konto erstellen</button>
         </div>
-      </main>
+      </form>
     </div>
   );
 }
