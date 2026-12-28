@@ -120,10 +120,3 @@ select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .tabs button { min-width: 0; }
 .navicon { width: 46px; }
 .navlabel { white-space: nowrap; text-align: center; }
-
-
-/* Kopfzeile oben: Schattierung und Linie */
-.top { background: linear-gradient(180deg, #dfe7fb 0%, #f1f4fd 100%); border-bottom: 4px solid var(--accent); padding: 28px 20px 18px; }
-.top h1 { color: #1e3a8a; font-weight: 700; }
-.top p { color: #475569; }
-.content { border-top: 0; }
