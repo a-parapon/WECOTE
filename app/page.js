@@ -424,7 +424,6 @@ function Planner({ cloud, onLogout, today }) {
                 {futurePlan.filter((x) => x.date === k).map((x) => <Session key={x.id} x={x} />)}
               </div>
             ))}
-            <p className="empty">Sonntage sind frei. Der Plan richtet sich nach deinem Google Calendar und lässt Platz vor den Prüfungen.</p>
           </>
         )}
 
