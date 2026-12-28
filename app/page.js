@@ -88,87 +88,98 @@ function Planner({ cloud, onLogout }) {
   }
 
   const Pdfs = ({ m }) => (
-    <ul className="files">
-      {(unterlagen[m.id] || []).map((f) => (
-        <li key={f.file}><a href={"unterlagen/" + m.id + "/" + encodeURIComponent(f.file)} target="_blank" rel="noreferrer">{f.label}</a></li>
-      ))}
-      {!(unterlagen[m.id] || []).length && <li className="muted">Keine PDFs hinterlegt.</li>}
-    </ul>
+    <div className="detail">
+      <a className="pill" href="https://ilias.hslu.ch" target="_blank" rel="noreferrer">ILIAS</a>
+      <ul className="files">
+        {(unterlagen[m.id] || []).map((f) => (
+          <li key={f.file}><a href={"unterlagen/" + m.id + "/" + encodeURIComponent(f.file)} target="_blank" rel="noreferrer">{f.label}</a></li>
+        ))}
+        {!(unterlagen[m.id] || []).length && <li className="muted">Keine PDFs hinterlegt.</li>}
+      </ul>
+    </div>
   );
-
-  const Pills = ({ m }) => {
-    const [open, setOpen] = useState(false);
-    return (
-      <>
-        <div className="pills">
-          {m.links.map((k) => k.url === "#unterlagen"
-            ? <button key={k.label} className="pill" onClick={() => setOpen(!open)}>{k.label} (PDF)</button>
-            : <a key={k.label} className="pill" href={k.url} target="_blank" rel="noreferrer">{k.label}</a>)}
-        </div>
-        {open && <Pdfs m={m} />}
-      </>
-    );
-  };
 
   const Lecture = ({ l }) => {
     const m = mod(l.moduleId);
+    const [openPdf, setOpenPdf] = useState(false);
     return (
-      <div className="card" style={style(m)}>
-        <div className="line">
-          <span className="time">{DAYS[l.weekday]}{l.start ? " " + l.start : ""}</span>
-          <span className="tag">{m.short}</span>
-          {l.room && <span className="muted">{l.room}</span>}
-        </div>
-        <Pills m={m} />
-      </div>
+      <>
+        <button className="row" style={style(m)} onClick={() => setOpenPdf(!openPdf)} aria-expanded={openPdf} aria-label={m.short + " Unterlagen anzeigen"}>
+          <span className="tile">{m.short}</span>
+          <span className="grow">
+            <span className="title">{DAYS[l.weekday]}{l.start ? " " + l.start + (l.end ? " – " + l.end : "") : ""}</span>
+            <span className="body">{m.name}{l.room ? " · " + l.room : ""}</span>
+          </span>
+          <Icon name={openPdf ? "down" : "arrow"} />
+        </button>
+        {openPdf && <div style={style(m)}><Pdfs m={m} /></div>}
+      </>
     );
   };
 
   const Deadline = ({ d }) => {
     const m = mod(d.moduleId);
     return (
-      <div className={"card" + (d.done ? " done" : "")} style={style(m)}>
-        <div className="row">
-          <input className="box" type="checkbox" checked={d.done} onChange={() => toggle(d.id)} aria-label={d.title + " als erledigt markieren"} />
-          <div className="grow">
-            <div className="name">{d.title}</div>
-            <div className="line"><span className="tag">{m.short}</span><span className="muted">{dueText(d.due)}</span></div>
-          </div>
-          {d.weight !== null && d.weight !== "" && <span className="weight">{d.weight}%</span>}
-        </div>
-      </div>
+      <label className={"row check" + (d.done ? " done" : "")} style={style(m)}>
+        <input className="box" type="checkbox" checked={d.done} onChange={() => toggle(d.id)} aria-label={d.title + " als erledigt markieren"} />
+        <span className="grow">
+          <span className="title">{d.title}</span>
+          <span className="body"><b className="dot">{m.short}</b> · {dueText(d.due)}</span>
+        </span>
+        {d.weight !== null && d.weight !== "" && <span className="weight">{d.weight}%</span>}
+      </label>
     );
   };
 
+  const Section = ({ title, action, onAction }) => (
+    <div className="section">
+      <h2>{title}</h2>
+      {action && <button className="viewall" onClick={onAction}>{action}</button>}
+    </div>
+  );
+
+  const heads = {
+    woche: ["Woche " + week, dateText],
+    deadlines: ["Deadlines", open.length + " offen, " + (list.length - open.length) + " erledigt"],
+    module: ["Module", "Semesterplan HS 2026"],
+    material: ["Material", "Kursunterlagen als PDF"],
+  };
+  const nav = [["woche", "Woche", "home"], ["deadlines", "Deadlines", "check"], ["module", "Module", "grid"], ["material", "Material", "file"]];
+
   return (
     <div className="app">
-      <div className="top">
-        <h1>Studienplaner</h1>
-        {onLogout && <button className="logout" onClick={onLogout}>Abmelden</button>}
-        <p>Woche {week} · Heute: {dateText}<br />Daten aus den Kursunterlagen HS 2026</p>
-      </div>
-      <div className="content">
+      <header className="top">
+        <div>
+          <h1>{heads[tab][0]}</h1>
+          <p>{heads[tab][1]}</p>
+        </div>
+        {onLogout && <button className="iconbtn" onClick={onLogout} aria-label="Abmelden" title="Abmelden"><Icon name="out" /></button>}
+      </header>
+      <main className="content">
+        {error && tab !== "deadlines" && <p className="error" role="alert">{error}</p>}
         {tab === "woche" && (
           <>
-            <h2>Heute</h2>
-            {split.today.length === 0 && <p className="muted">Heute keine Vorlesung.</p>}
+            <Section title="Heute" />
+            {split.today.length === 0 && <p className="empty">Heute keine Vorlesung.</p>}
             {split.today.map((l) => <Lecture key={l.id} l={l} />)}
-            <h2>Später diese Woche</h2>
-            {split.later.length === 0 && <p className="muted">Keine weiteren Vorlesungen.</p>}
+            <Section title="Später diese Woche" />
+            {split.later.length === 0 && <p className="empty">Keine weiteren Vorlesungen.</p>}
             {split.later.map((l) => <Lecture key={l.id} l={l} />)}
-            <h2>Nächste Deadlines</h2>
-            {open.length === 0 && <p className="muted">Alles erledigt.</p>}
-            {open.slice(0, 2).map((d) => <Deadline key={d.id} d={d} />)}
+            <Section title="Nächste Deadlines" action="Alle" onAction={() => setTab("deadlines")} />
+            {open.length === 0 && <p className="empty">Alles erledigt.</p>}
+            {open.slice(0, 3).map((d) => <Deadline key={d.id} d={d} />)}
           </>
         )}
 
         {tab === "deadlines" && (
           <>
-            <h2>Alle Deadlines</h2>
-            <p className="hint">Abhaken, was erledigt ist.</p>
-            {list.map((d) => <Deadline key={d.id} d={d} />)}
-            <h2>Abgabe hinzufügen</h2>
-            <form onSubmit={submit} noValidate>
+            <Section title="Offen" />
+            {open.length === 0 && <p className="empty">Alles erledigt.</p>}
+            {open.map((d) => <Deadline key={d.id} d={d} />)}
+            {list.some((d) => d.done) && <Section title="Erledigt" />}
+            {list.filter((d) => d.done).map((d) => <Deadline key={d.id} d={d} />)}
+            <Section title="Abgabe hinzufügen" />
+            <form onSubmit={submit} noValidate className="form">
               <label htmlFor="titel">Titel</label>
               <input id="titel" type="text" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
               <label htmlFor="modul">Modul</label>
@@ -180,64 +191,86 @@ function Planner({ cloud, onLogout }) {
               <label htmlFor="weight">Gewichtung in Prozent (leer lassen, wenn unbekannt)</label>
               <input id="weight" type="number" min="0" max="100" value={form.weight} onChange={(e) => setForm({ ...form, weight: e.target.value })} />
               {error && <p className="error" role="alert">{error}</p>}
-              <button className="btn" type="submit">+ Hinzufügen</button>
+              <button className="btn" type="submit">Hinzufügen</button>
             </form>
           </>
         )}
 
         {tab === "module" && (
           <>
-            <h2>Mein Semesterplan HS 2026</h2>
+            <Section title="Im Plan" />
             {active.map((m) => {
               const p = moduleProgress(deadlines, m.id);
               return (
-                <div className="card" style={style(m)} key={m.id}>
-                  <div className="name">{m.name}</div>
-                  <div className="muted">{m.short} · {p}% der Leistungsnachweise erledigt</div>
-                  <div className="bar" role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}><div style={{ width: p + "%" }} /></div>
-                  <div style={{ textAlign: "right", marginTop: 10 }}><button className="btn small" onClick={() => setActive(m.id, false)} aria-label={m.short + " aus dem Plan entfernen"}>Entfernen</button></div>
+                <div className="row stack" style={style(m)} key={m.id}>
+                  <span className="tile">{m.short}</span>
+                  <span className="grow">
+                    <span className="title">{m.name}</span>
+                    <span className="body">{p}% der Leistungsnachweise erledigt</span>
+                    <span className="bar" role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}><i style={{ width: p + "%" }} /></span>
+                  </span>
+                  <button className="viewall" onClick={() => setActive(m.id, false)} aria-label={m.short + " aus dem Plan entfernen"}>Entfernen</button>
                 </div>
               );
             })}
-            <h2>Modul hinzufügen</h2>
-            {inactive.length === 0 ? <p className="muted">Alle Module sind im Plan.</p> : (
-              <>
-                <select value={pick || inactive[0].id} onChange={(e) => setPick(e.target.value)} aria-label="Modul wählen">
-                  {inactive.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-                </select>
-                <button className="btn" onClick={addModule}>+ Hinzufügen</button>
-              </>
-            )}
+            <Section title="Modul hinzufügen" />
+            <div className="form">
+              {inactive.length === 0 ? <p className="empty">Alle Module sind im Plan.</p> : (
+                <>
+                  <select value={pick || inactive[0].id} onChange={(e) => setPick(e.target.value)} aria-label="Modul wählen">
+                    {inactive.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </select>
+                  <button className="btn" onClick={addModule}>Hinzufügen</button>
+                </>
+              )}
+            </div>
           </>
         )}
 
         {tab === "material" && (
           <>
-            <h2>Kursunterlagen</h2>
-            {active.map((m) => (
-              <div className="card" style={style(m)} key={m.id}>
-                <div className="name">{m.name}</div>
-                <div className="muted">{m.short}</div>
-                <div className="pills">
-                  <a className="pill" href="https://ilias.hslu.ch" target="_blank" rel="noreferrer">ILIAS</a>
-                </div>
-                <ul className="files">
-                  {(unterlagen[m.id] || []).map((f) => (
-                    <li key={f.file}><a href={"unterlagen/" + m.id + "/" + encodeURIComponent(f.file)} target="_blank" rel="noreferrer">{f.label}</a></li>
-                  ))}
-                  {!(unterlagen[m.id] || []).length && <li className="muted">Keine PDFs hinterlegt.</li>}
-                </ul>
-              </div>
-            ))}
+            <Section title="Kursunterlagen" />
+            {active.map((m) => <Material key={m.id} m={m} />)}
           </>
         )}
-      </div>
+      </main>
       <nav className="tabs" role="tablist" aria-label="Bereiche">
-        {[["woche", "Woche"], ["deadlines", "Deadlines"], ["module", "Module"], ["material", "Material"]].map(([k, t]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>
+        {nav.map(([k, t, ic]) => (
+          <button key={k} role="tab" aria-selected={tab === k} aria-label={t} title={t} onClick={() => setTab(k)}><Icon name={ic} /></button>
         ))}
       </nav>
     </div>
+  );
+
+  function Material({ m }) {
+    const [o, setO] = useState(false);
+    return (
+      <>
+        <button className="row" style={style(m)} onClick={() => setO(!o)} aria-expanded={o}>
+          <span className="tile">{m.short}</span>
+          <span className="grow"><span className="title">{m.name}</span><span className="body">{(unterlagen[m.id] || []).length} PDFs</span></span>
+          <Icon name={o ? "down" : "arrow"} />
+        </button>
+        {o && <div style={style(m)}><Pdfs m={m} /></div>}
+      </>
+    );
+  }
+}
+
+const PATHS = {
+  home: "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z",
+  check: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l3 3 5-6",
+  grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  file: "M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M9 13h6M9 17h6",
+  arrow: "M5 12h14M13 6l6 6-6 6",
+  down: "M6 9l6 6 6-6",
+  out: "M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9",
+};
+function Icon({ name }) {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
   );
 }
 
@@ -255,16 +288,16 @@ function Login() {
   }
   return (
     <div className="app">
-      <div className="top"><h1>Studienplaner</h1><p>Bitte anmelden</p></div>
-      <div className="content">
+      <header className="top"><div><h1>Studienplaner</h1><p>Bitte anmelden</p></div></header>
+      <main className="content login">
         <label>E-Mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label>Passwort<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-        {msg && <p className="loginmsg" role="alert">{msg}</p>}
+        {msg && <p className="loginmsg" role="alert" style={{ margin: "14px 0 0" }}>{msg}</p>}
         <div className="loginbtns">
           <button className="btn" onClick={() => go("in")}>Anmelden</button>
           <button className="btn alt" onClick={() => go("up")}>Konto erstellen</button>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
