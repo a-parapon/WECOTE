@@ -170,3 +170,5 @@ select, input[type=text], input[type=date], input[type=number], input[type=email
 .examinfo dd { margin: 2px 0 0; font-size: .95rem; line-height: 1.4; }
 .examinfo span { display: block; }
 .tabs { padding: 10px 4px; }
+.confirm .acts { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }
+.confirm .acts .small { flex: 1 1 0; min-width: 0; padding: 7px 6px; text-align: center; }

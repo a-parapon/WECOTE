@@ -382,7 +382,7 @@ function Planner({ cloud, onLogout, today }) {
                         <span className="ask">{m.short} wirklich entfernen?</span>
                         <span className="acts">
                           <button className="small" onClick={() => setConfirmId("")}>Abbrechen</button>
-                          <button className="small danger" onClick={() => { setActive(m.id, false); setConfirmId(""); }}>Ja, entfernen</button>
+                          <button className="small danger" onClick={() => { setActive(m.id, false); setConfirmId(""); }}>Entfernen</button>
                         </span>
                       </span>
                     ) : (
