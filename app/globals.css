@@ -40,7 +40,7 @@ body { margin: 0; font-family: Inter, "Helvetica Neue", Arial, sans-serif; backg
 .form label, .content label.fl { display: block; font-weight: 500; font-size: .9rem; margin: 10px 0 6px; }
 select, input[type=text], input[type=date], input[type=number], input[type=email], input[type=password] { width: 100%; padding: 13px 14px; font: inherit; font-size: 1rem; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; margin-bottom: 6px; }
 select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-.btn { width: 100%; padding: 14px; margin-top: 10px; font: inherit; font-size: 1.02rem; font-weight: 500; border: 0; border-radius: 28px; background: linear-gradient(180deg, #3b5fd0 0%, #1e3a8a 100%); box-shadow: 0 4px 12px rgba(30, 58, 138, .25); color: #fff; cursor: pointer; }
+.btn { width: 100%; padding: 14px; margin-top: 10px; font: inherit; font-size: 1.02rem; font-weight: 500; border: 0; border-radius: 28px; background: linear-gradient(to top right, #1e3a8a 0%, #3b5fd0 100%); box-shadow: 0 4px 12px rgba(30, 58, 138, .25); color: #fff; cursor: pointer; }
 .btn.alt { background: #fff; box-shadow: none; color: var(--accent); border: 1.5px solid var(--accent); }
 .error { color: #b91c1c; margin: 8px 20px; font-size: .95rem; }
 .form .error { margin: 8px 0; }
