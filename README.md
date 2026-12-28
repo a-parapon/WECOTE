@@ -1,0 +1,2 @@
+# WECOTE
+Semesterplaner Projekt 
