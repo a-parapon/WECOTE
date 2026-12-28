@@ -1,7 +1,7 @@
 "use client";
 import { unterlagen } from "../lib/unterlagen";
 import { useEffect, useMemo, useState } from "react";
-import { initialModules, initialLectures, initialDeadlines, DEMO_TODAY, SEMESTER_START } from "../lib/data";
+import { ILIAS_URL, initialModules, initialLectures, initialDeadlines, DEMO_TODAY, SEMESTER_START } from "../lib/data";
 import { supabase, loadAll, saveAll } from "../lib/cloud";
 import { fromKey, lecturesSplit, sortedDeadlines, moduleProgress, semesterWeek, validateDeadline } from "../lib/logic";
 
@@ -90,24 +90,34 @@ function Planner({ cloud, onLogout }) {
     setAdding(false);
   }
 
-  const Pdfs = ({ m }) => (
-    <div className="detail">
-      <a className="pill" href="https://ilias.hslu.ch" target="_blank" rel="noreferrer">ILIAS</a>
-      <ul className="files">
-        {(unterlagen[m.id] || []).map((f) => (
-          <li key={f.file}><a href={"unterlagen/" + m.id + "/" + encodeURIComponent(f.file)} target="_blank" rel="noreferrer">{f.label}</a></li>
-        ))}
-        {!(unterlagen[m.id] || []).length && <li className="muted">Keine PDFs hinterlegt.</li>}
-      </ul>
-    </div>
-  );
+  const zoomOf = (id) => initialModules.find((x) => x.id === id)?.zoom || "";
+  const Pdfs = ({ m }) => {
+    const z = zoomOf(m.id);
+    return (
+      <div className="detail">
+        <div className="links">
+          <a className="pill" href={ILIAS_URL} target="_blank" rel="noreferrer">ILIAS</a>
+          {z
+            ? <a className="pill" href={z} target="_blank" rel="noreferrer">Zoom</a>
+            : <span className="pill off" title="Zoom-Link noch nicht eingetragen">Zoom: kein Link</span>}
+        </div>
+        <div className="docs">Dokumente</div>
+        <ul className="files">
+          {(unterlagen[m.id] || []).map((f) => (
+            <li key={f.file}><a href={"unterlagen/" + m.id + "/" + encodeURIComponent(f.file)} target="_blank" rel="noreferrer">{f.label}</a></li>
+          ))}
+          {!(unterlagen[m.id] || []).length && <li className="muted">Keine PDFs hinterlegt.</li>}
+        </ul>
+      </div>
+    );
+  };
 
   const Lecture = ({ l }) => {
     const m = mod(l.moduleId);
     const [openPdf, setOpenPdf] = useState(false);
     return (
       <>
-        <button className="row" style={style(m)} onClick={() => setOpenPdf(!openPdf)} aria-expanded={openPdf} aria-label={m.short + " Unterlagen anzeigen"}>
+        <button className="row" style={style(m)} onClick={() => setOpenPdf(!openPdf)} aria-expanded={openPdf} aria-label={m.short + " Links und Dokumente anzeigen"}>
           <span className="tile">{m.short}</span>
           <span className="grow">
             <span className="title">{DAYS[l.weekday]}{l.start ? " " + l.start + (l.end ? " – " + l.end : "") : ""}</span>
