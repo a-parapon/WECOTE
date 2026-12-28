@@ -57,8 +57,8 @@ function Detail({ m, cloud }) {
         {!(unterlagen[m.id] || []).length && !mine.length && <li className="muted">Noch keine Dokumente.</li>}
       </ul>
       {msg && <p className="error" role="alert" style={{ margin: "8px 0 0" }}>{msg}</p>}
-      <label className="upload">
-        {busy ? "Lädt hoch…" : "Dokument hochladen"}
+      <label className="upload" title="Dokument hinzufügen" aria-label="Dokument hinzufügen">
+        {busy ? "…" : <Icon name="plus" />}
         <input type="file" multiple onChange={onPick} disabled={busy} />
       </label>
     </div>
@@ -84,6 +84,7 @@ function Planner({ cloud, onLogout, today }) {
   const [loaded, setLoaded] = useState(false);
   const [pick, setPick] = useState("");
   const [adding, setAdding] = useState(false);
+  const [addingMod, setAddingMod] = useState(false);
   const [planDone, setPlanDone] = useState([]);
   useEffect(() => {
     try { const r = JSON.parse(localStorage.getItem(PLAN_KEY) || "[]"); if (Array.isArray(r)) setPlanDone(r); } catch (e) { /* ignorieren */ }
@@ -330,17 +331,23 @@ function Planner({ cloud, onLogout, today }) {
                 </div>
               );
             })}
-            <Section title="Modul hinzufügen" />
-            <div className="form">
-              {inactive.length === 0 ? <p className="empty">Alle Module sind im Plan.</p> : (
-                <>
-                  <select value={pick || inactive[0].id} onChange={(e) => setPick(e.target.value)} aria-label="Modul wählen">
-                    {inactive.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-                  </select>
-                  <button className="btn" onClick={addModule}>Hinzufügen</button>
-                </>
-              )}
-            </div>
+            {inactive.length > 0 && (
+              <div className="fabwrap"><button className="fab" onClick={() => setAddingMod(true)} aria-label="Modul hinzufügen" title="Modul hinzufügen"><Icon name="plus" /></button></div>
+            )}
+            {addingMod && (
+              <div className="overlay" onClick={() => setAddingMod(false)}>
+                <div className="sheet" role="dialog" aria-label="Modul hinzufügen" onClick={(e) => e.stopPropagation()}>
+                  <h2>Modul hinzufügen</h2>
+                  <div className="form">
+                    <select value={pick || inactive[0]?.id} onChange={(e) => setPick(e.target.value)} aria-label="Modul wählen">
+                      {inactive.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                    </select>
+                    <button className="btn" onClick={() => { addModule(); setAddingMod(false); }}>Hinzufügen</button>
+                    <button className="btn alt" type="button" onClick={() => setAddingMod(false)}>Abbrechen</button>
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         )}
 
@@ -413,7 +420,7 @@ const PATHS = {
   arrow: "M5 12h14M13 6l6 6-6 6",
   down: "M6 9l6 6 6-6",
   plus: "M12 5v14M5 12h14",
-  book: "M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10",
+  book: "M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9v6",
   out: "M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9",
 };
 function Icon({ name }) {
