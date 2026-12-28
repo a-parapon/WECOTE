@@ -10,7 +10,7 @@ const DAYS = ["Mo", "Di", "Mi", "Do", "Fr"];
 
 function Tile({ text }) {
   const h = Math.ceil(text.length / 2);
-  return <span className="tile" aria-hidden="true"><span>{text.slice(0, h) + "-"}<br />{text.slice(h)}</span></span>;
+  return <span className="tile" aria-hidden="true"><span>{text.slice(0, h)}<br />{text.slice(h)}</span></span>;
 }
 
 const style = (m) => ({ "--c": m.color, "--t": m.tint });
