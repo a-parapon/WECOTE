@@ -568,7 +568,7 @@ function Login({ onGuest }) {
     setBusy(true); say("");
     try {
       if (up) {
-        const r = await supabase.auth.signUp({ email: email.trim(), password });
+        const r = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin } });
         if (r.error) say(authText(r.error.message));
         else if (!r.data.session) { switchMode("in"); say("Konto erstellt. Wir haben dir eine E-Mail geschickt. Bitte bestätige sie und melde dich dann an.", "info"); }
       } else {
