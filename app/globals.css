@@ -175,3 +175,5 @@ select, input[type=text], input[type=date], input[type=number], input[type=email
 .upload { color: #2f55c9; border-color: #2f55c9; }
 .upload .icon { color: #2f55c9; stroke-width: 2.2; }
 .upload:hover { background: #eef2ff; }
+input[type=time] { width: 100%; padding: 13px 14px; font: inherit; font-size: 1rem; border: 1px solid #e5e7eb; border-radius: 14px; background: #f9fafb; margin-bottom: 6px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

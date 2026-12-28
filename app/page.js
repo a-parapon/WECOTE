@@ -10,6 +10,7 @@ import { fromKey, toKey, lecturesSplit, sortedDeadlines, moduleProgress, semeste
 const STORAGE_KEY = "hslu-studienplaner-v2";
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr"];
 const PLAN_KEY = "hslu-plan-done";
+const CUSTOM_KEY = "hslu-plan-custom";
 const dayLabel = (key) => fromKey(key).toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" });
 const shortDate = (key) => fromKey(key).toLocaleDateString("de-CH", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
 
@@ -91,6 +92,25 @@ function Planner({ cloud, onLogout, today }) {
   useEffect(() => {
     try { const r = JSON.parse(localStorage.getItem(PLAN_KEY) || "[]"); if (Array.isArray(r)) setPlanDone(r); } catch (e) { /* ignorieren */ }
   }, []);
+  const [custom, setCustom] = useState([]);
+  const [addingPlan, setAddingPlan] = useState(false);
+  const [planForm, setPlanForm] = useState({ topic: "", moduleId: "daprad", date: toKey(today), start: "09:00", end: "12:00" });
+  const [planError, setPlanError] = useState("");
+  useEffect(() => {
+    try { const r = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]"); if (Array.isArray(r)) setCustom(r); } catch (e) { /* ignorieren */ }
+  }, []);
+  const saveCustom = (next) => { setCustom(next); try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(next)); } catch (e) { /* ignorieren */ } };
+  const plan = useMemo(() => [...STUDY_PLAN, ...custom].sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start)), [custom]);
+  function submitPlan(e) {
+    e.preventDefault();
+    if (!planForm.topic.trim()) return setPlanError("Bitte ein Thema eingeben.");
+    if (!planForm.date) return setPlanError("Bitte ein Datum wählen.");
+    if (!planForm.start || !planForm.end || planForm.end <= planForm.start) return setPlanError("Das Ende muss nach dem Start liegen.");
+    saveCustom([...custom, { id: "c" + Date.now(), custom: true, date: planForm.date, start: planForm.start, end: planForm.end, moduleId: planForm.moduleId, topic: planForm.topic.trim() }]);
+    setPlanForm({ ...planForm, topic: "" });
+    setPlanError("");
+    setAddingPlan(false);
+  }
   const togglePlan = (id) => setPlanDone((cur) => {
     const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
     try { localStorage.setItem(PLAN_KEY, JSON.stringify(next)); } catch (e) { /* ignorieren */ }
@@ -209,12 +229,13 @@ function Planner({ cloud, onLogout, today }) {
           <span className="title">{x.topic}</span>
           <span className="body"><b className="dot">{m.short}</b> · {x.start} – {x.end}</span>
         </span>
+        {x.custom && <button className="small" type="button" onClick={(ev) => { ev.preventDefault(); saveCustom(custom.filter((c) => c.id !== x.id)); }} aria-label={x.topic + " löschen"}>Löschen</button>}
       </label>
     );
   };
   const todayKey = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
-  const todaySessions = STUDY_PLAN.filter((x) => x.date === todayKey);
-  const futurePlan = STUDY_PLAN.filter((x) => x.date >= todayKey);
+  const todaySessions = plan.filter((x) => x.date === todayKey);
+  const futurePlan = plan.filter((x) => x.date >= todayKey);
   const days = [...new Set(futurePlan.map((x) => x.date))];
   const homeSessions = futurePlan.filter((x) => !planDone.includes(x.id)).slice(0, 3);
   const homeDays = [...new Set(homeSessions.map((x) => x.date))];
@@ -294,7 +315,7 @@ function Planner({ cloud, onLogout, today }) {
           const selLectures = selTeaching ? initialLectures.filter((l) => l.weekday === selWd && activeIds.has(l.moduleId)).sort((a, b) => (a.start || "").localeCompare(b.start || "")) : [];
           const selExams = EXAMS.filter((e) => e.date === sel);
           const selDeadlines = list.filter((d) => d.due === sel && !selExams.some((e) => e.moduleId === d.moduleId));
-          const selSessions = STUDY_PLAN.filter((x) => x.date === sel);
+          const selSessions = plan.filter((x) => x.date === sel);
           const nothing = !selLectures.length && !selDeadlines.length && !selExams.length && !selSessions.length;
           const monthName = calMonth.toLocaleDateString("de-CH", { month: "long", year: "numeric" });
           return (
@@ -312,15 +333,14 @@ function Planner({ cloud, onLogout, today }) {
                       <span>{Number(k.slice(8))}</span>
                       <span className="dots">
                         {markers(k).slice(0, 2).map((id, j) => <i key={"d" + j} style={{ background: mod(id)?.color }} />)}
-                        {STUDY_PLAN.some((x) => x.date === k && !planDone.includes(x.id)) && <i className="todo" />}
+                        {plan.some((x) => x.date === k && !planDone.includes(x.id)) && <i className="todo" />}
                       </span>
                     </button>
                   ))}
                 </div>
                 <div className="legend"><span><i className="ld" /> Deadline</span><span><i className="ld todo" /> Lernblock</span></div>
               </div>
-              <Section title={(sel === todayKey ? "Heute, " : "") + dayLabel(sel)} />
-              {nothing && <p className="empty">Nichts geplant.</p>}
+              {!nothing && <Section title={(sel === todayKey ? "Heute, " : "") + dayLabel(sel)} />}
               {selExams.map((e) => <ExamCard key={e.id} e={e} />)}
               {selDeadlines.map((d) => <Deadline key={d.id} d={d} />)}
               {selLectures.map((l) => <Lecture key={l.id} l={l} />)}
@@ -424,6 +444,31 @@ function Planner({ cloud, onLogout, today }) {
                 {futurePlan.filter((x) => x.date === k).map((x) => <Session key={x.id} x={x} />)}
               </div>
             ))}
+            <div className="fabwrap"><button className="fab" onClick={() => setAddingPlan(true)} aria-label="Lernblock hinzufügen" title="Lernblock hinzufügen"><Icon name="plus" /></button></div>
+            {addingPlan && (
+              <div className="overlay" onClick={() => { setAddingPlan(false); setPlanError(""); }}>
+                <div className="sheet" role="dialog" aria-label="Lernblock hinzufügen" onClick={(e) => e.stopPropagation()}>
+                  <h2>Lernblock hinzufügen</h2>
+                  <form onSubmit={submitPlan} noValidate className="form">
+                    <label htmlFor="pthema">Thema</label>
+                    <input id="pthema" type="text" value={planForm.topic} onChange={(e) => setPlanForm({ ...planForm, topic: e.target.value })} />
+                    <label htmlFor="pmodul">Modul</label>
+                    <select id="pmodul" value={planForm.moduleId} onChange={(e) => setPlanForm({ ...planForm, moduleId: e.target.value })}>
+                      {active.map((m) => <option key={m.id} value={m.id}>{m.short}</option>)}
+                    </select>
+                    <label htmlFor="pdate">Datum</label>
+                    <input id="pdate" type="date" value={planForm.date} onChange={(e) => setPlanForm({ ...planForm, date: e.target.value })} />
+                    <div className="two">
+                      <div><label htmlFor="pstart">Von</label><input id="pstart" type="time" value={planForm.start} onChange={(e) => setPlanForm({ ...planForm, start: e.target.value })} /></div>
+                      <div><label htmlFor="pend">Bis</label><input id="pend" type="time" value={planForm.end} onChange={(e) => setPlanForm({ ...planForm, end: e.target.value })} /></div>
+                    </div>
+                    {planError && <p className="error" role="alert">{planError}</p>}
+                    <button className="btn" type="submit">Hinzufügen</button>
+                    <button className="btn alt" type="button" onClick={() => { setAddingPlan(false); setPlanError(""); }}>Abbrechen</button>
+                  </form>
+                </div>
+              </div>
+            )}
           </>
         )}
 
