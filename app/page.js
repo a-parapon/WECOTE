@@ -213,6 +213,9 @@ function Planner({ cloud, onLogout, today }) {
   const todaySessions = STUDY_PLAN.filter((x) => x.date === todayKey);
   const futurePlan = STUDY_PLAN.filter((x) => x.date >= todayKey);
   const days = [...new Set(futurePlan.map((x) => x.date))];
+  const homeSessions = futurePlan.filter((x) => !planDone.includes(x.id)).slice(0, 3);
+  const homeDays = [...new Set(homeSessions.map((x) => x.date))];
+  const nextExam = EXAMS.find((e) => e.date >= todayKey);
   const planLeft = futurePlan.filter((x) => !planDone.includes(x.id)).length;
   const daysTo = (key) => Math.round((fromKey(key) - today) / 86400000);
 
@@ -245,18 +248,35 @@ function Planner({ cloud, onLogout, today }) {
         {error && tab !== "deadlines" && <p className="error" role="alert">{error}</p>}
         {tab === "woche" && (
           <>
+            {teaching && (
+              <>
             <Section title="Heute" />
             {split.today.length === 0 && <p className="empty">{teaching ? "Heute keine Vorlesung." : "Zurzeit finden keine Vorlesungen statt."}</p>}
             {split.today.map((l) => <Lecture key={l.id} l={l} />)}
             <Section title="Später diese Woche" />
             {split.later.length === 0 && <p className="empty">Keine weiteren Vorlesungen.</p>}
             {split.later.map((l) => <Lecture key={l.id} l={l} />)}
-            {todaySessions.length > 0 && (
-              <>
-                <Section title="Heute lernen" action="Lernphase" onAction={() => setTab("plan")} />
-                {todaySessions.map((x) => <Session key={x.id} x={x} />)}
               </>
             )}
+            <Section title="Lernphase" action="Alle" onAction={() => setTab("plan")} />
+            {nextExam && (
+              <div className="row stack" style={style(mod(nextExam.moduleId) || {})}>
+                <Tile text={mod(nextExam.moduleId)?.short || ""} />
+                <span className="grow">
+                  <span className="title">{nextExam.title}</span>
+                  <span className="body">{shortDate(nextExam.date)} · {nextExam.start} – {nextExam.end}</span>
+                  <span className="body">{nextExam.room}</span>
+                </span>
+                <span className="weight">{daysTo(nextExam.date) === 0 ? "heute" : "in " + daysTo(nextExam.date) + " T."}</span>
+              </div>
+            )}
+            {homeDays.map((k) => (
+              <div key={k}>
+                <div className="dayhead">{k === todayKey ? "Heute, " : ""}{dayLabel(k)}</div>
+                {homeSessions.filter((x) => x.date === k).map((x) => <Session key={x.id} x={x} />)}
+              </div>
+            ))}
+            {homeSessions.length === 0 && <p className="empty">Keine offenen Lernblöcke.</p>}
             <Section title="Nächste Deadlines" action="Alle" onAction={() => setTab("deadlines")} />
             {upcoming.length === 0 && <p className="empty">Keine offenen Deadlines.</p>}
             {upcoming.slice(0, 3).map((d) => <Deadline key={d.id} d={d} />)}
