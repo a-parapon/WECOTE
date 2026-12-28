@@ -536,30 +536,74 @@ function Icon({ name }) {
   );
 }
 
+function authText(m) {
+  const t = String(m || "");
+  if (/invalid login credentials/i.test(t)) return "E-Mail oder Passwort stimmt nicht.";
+  if (/already registered|already been registered/i.test(t)) return "Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.";
+  if (/signups? not allowed|signup is disabled/i.test(t)) return "Neue Konten sind in Supabase ausgeschaltet.";
+  if (/rate limit/i.test(t)) return "Zu viele Versuche. Bitte in ein paar Minuten nochmals probieren.";
+  if (/not confirmed/i.test(t)) return "Bitte zuerst den Link in der E-Mail bestätigen.";
+  if (/at least/i.test(t)) return "Das Passwort braucht mindestens 6 Zeichen.";
+  if (/valid email|invalid format/i.test(t)) return "Bitte eine gültige E-Mail eingeben.";
+  return t;
+}
+
 function Login({ onGuest }) {
+  const [mode, setMode] = useState("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [msg, setMsg] = useState("");
-  async function go(kind) {
-    setMsg("");
-    const r = kind === "up"
-      ? await supabase.auth.signUp({ email, password })
-      : await supabase.auth.signInWithPassword({ email, password });
-    if (r.error) setMsg(r.error.message);
-    else if (kind === "up" && !r.data.session) setMsg("Bitte bestätige deine E-Mail und melde dich dann an.");
+  const [password2, setPassword2] = useState("");
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState({ text: "", kind: "error" });
+  const up = mode === "up";
+  const say = (text, kind = "error") => setMsg({ text, kind });
+  function switchMode(m) { setMode(m); setMsg({ text: "", kind: "error" }); setPassword2(""); }
+  async function submit(e) {
+    e.preventDefault();
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return say("Bitte eine gültige E-Mail eingeben.");
+    if (up && password.length < 6) return say("Das Passwort braucht mindestens 6 Zeichen.");
+    if (!password) return say("Bitte das Passwort eingeben.");
+    if (up && password !== password2) return say("Die beiden Passwörter sind nicht gleich.");
+    setBusy(true); say("");
+    try {
+      if (up) {
+        const r = await supabase.auth.signUp({ email: email.trim(), password });
+        if (r.error) say(authText(r.error.message));
+        else if (!r.data.session) { switchMode("in"); say("Konto erstellt. Wir haben dir eine E-Mail geschickt. Bitte bestätige sie und melde dich dann an.", "info"); }
+      } else {
+        const r = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (r.error) say(authText(r.error.message));
+      }
+    } catch (err) { say("Das hat nicht geklappt. Bitte nochmals versuchen."); }
+    setBusy(false);
   }
   return (
-    <div className="app">
-      <header className="top"><div><h1>Studienplaner</h1><p>Bitte anmelden</p></div></header>
-      <form className="content login" onSubmit={(e) => { e.preventDefault(); go("in"); }}>
-        <label>E-Mail<input type="email" name="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label>Passwort<input type="password" name="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-        {msg && <p className="loginmsg" role="alert" style={{ margin: "14px 0 0" }}>{msg}</p>}
-        <div className="loginbtns">
-          <button className="btn" type="submit">Anmelden</button>
-          <button className="btn alt" type="button" onClick={() => go("up")}>Konto erstellen</button>
-          <button className="btn plain" type="button" onClick={onGuest}>Ohne Anmeldung ansehen</button>
-        </div>
+    <div className="authpage">
+      <form className="authcard" onSubmit={submit} noValidate>
+        <h1>Studienplaner</h1>
+        <p className="authsub">{up ? "Neues Konto erstellen" : "Bitte anmelden"}</p>
+        <label htmlFor="amail">E-Mail</label>
+        <input id="amail" type="email" name="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <label htmlFor="apw">Passwort</label>
+        <span className="pwrow">
+          <input id="apw" type={show ? "text" : "password"} name="password" autoComplete={up ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <button type="button" className="pwtoggle" onClick={() => setShow(!show)} aria-label={show ? "Passwort verbergen" : "Passwort anzeigen"}>{show ? "Verbergen" : "Anzeigen"}</button>
+        </span>
+        {up && (
+          <>
+            <label htmlFor="apw2">Passwort wiederholen</label>
+            <input id="apw2" type={show ? "text" : "password"} name="password2" autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} />
+            <p className="hint">Mindestens 6 Zeichen.</p>
+          </>
+        )}
+        {msg.text && <p className={"authmsg " + msg.kind} role="alert">{msg.text}</p>}
+        <button className="btn" type="submit" disabled={busy}>{busy ? "Einen Moment…" : up ? "Konto erstellen" : "Anmelden"}</button>
+        <p className="switch">
+          {up ? "Schon ein Konto?" : "Noch kein Konto?"}{" "}
+          <button type="button" className="linkbtn" onClick={() => switchMode(up ? "in" : "up")}>{up ? "Anmelden" : "Konto erstellen"}</button>
+        </p>
+        <button className="btn plain" type="button" onClick={onGuest}>Ohne Anmeldung ansehen</button>
       </form>
     </div>
   );
