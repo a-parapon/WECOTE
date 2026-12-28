@@ -5,7 +5,7 @@ import { ILIAS_URL, initialModules, initialLectures, initialDeadlines, LECTURES_
 import { supabase, loadAll, saveAll } from "../lib/cloud";
 import { EXAMS, STUDY_PLAN } from "../lib/plan";
 import { listFiles, uploadFile, deleteFile } from "../lib/files";
-import { fromKey, lecturesSplit, sortedDeadlines, moduleProgress, semesterWeek, validateDeadline } from "../lib/logic";
+import { fromKey, toKey, lecturesSplit, sortedDeadlines, moduleProgress, semesterWeek, validateDeadline } from "../lib/logic";
 
 const STORAGE_KEY = "hslu-studienplaner-v2";
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr"];
@@ -85,6 +85,8 @@ function Planner({ cloud, onLogout, today }) {
   const [pick, setPick] = useState("");
   const [adding, setAdding] = useState(false);
   const [addingMod, setAddingMod] = useState(false);
+  const [calMonth, setCalMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  const [sel, setSel] = useState(() => toKey(today));
   const [planDone, setPlanDone] = useState([]);
   useEffect(() => {
     try { const r = JSON.parse(localStorage.getItem(PLAN_KEY) || "[]"); if (Array.isArray(r)) setPlanDone(r); } catch (e) { /* ignorieren */ }
@@ -228,13 +230,13 @@ function Planner({ cloud, onLogout, today }) {
   );
 
   const heads = {
-    woche: [teaching ? "Woche " + week : "Vorlesungsfreie Zeit", dateText],
+    woche: ["Überblick", dateText],
     deadlines: ["Deadlines", open.length + " offen, " + (list.length - open.length) + " erledigt"],
     module: ["Module", "Semesterplan HS 2026"],
     material: ["Material", "Kursunterlagen als PDF"],
     plan: ["Lernphase", planLeft + " Lernblöcke offen bis zu den Prüfungen"],
   };
-  const nav = [["woche", "Woche", "home"], ["deadlines", "Deadlines", "check"], ["module", "Module", "grid"], ["material", "Material", "file"], ["plan", "Lernphase", "book"]];
+  const nav = [["woche", "Überblick", "home"], ["deadlines", "Deadlines", "check"], ["module", "Module", "grid"], ["material", "Material", "file"], ["plan", "Lernphase", "book"]];
 
   return (
     <div className="app">
@@ -247,29 +249,60 @@ function Planner({ cloud, onLogout, today }) {
       </header>
       <main className="content">
         {error && tab !== "deadlines" && <p className="error" role="alert">{error}</p>}
-        {tab === "woche" && (
-          <>
-            {teaching && (
-              <>
-            <Section title="Heute" />
-            {split.today.length === 0 && <p className="empty">{teaching ? "Heute keine Vorlesung." : "Zurzeit finden keine Vorlesungen statt."}</p>}
-            {split.today.map((l) => <Lecture key={l.id} l={l} />)}
-            <Section title="Später diese Woche" />
-            {split.later.length === 0 && <p className="empty">Keine weiteren Vorlesungen.</p>}
-            {split.later.map((l) => <Lecture key={l.id} l={l} />)}
-              </>
-            )}
-            {todaySessions.length > 0 && (
-              <>
-                <Section title="Heute lernen" action="Lernphase" onAction={() => setTab("plan")} />
-                {todaySessions.map((x) => <Session key={x.id} x={x} />)}
-              </>
-            )}
-            <Section title="Nächste Deadlines" action="Alle" onAction={() => setTab("deadlines")} />
-            {upcoming.length === 0 && <p className="empty">Keine offenen Deadlines.</p>}
-            {upcoming.slice(0, 3).map((d) => <Deadline key={d.id} d={d} />)}
-          </>
-        )}
+        {tab === "woche" && (() => {
+          const y = calMonth.getFullYear(), mo = calMonth.getMonth();
+          const lead = (new Date(y, mo, 1).getDay() + 6) % 7;
+          const nDays = new Date(y, mo + 1, 0).getDate();
+          const cells = [...Array(lead).fill(null), ...Array.from({ length: nDays }, (_, i) => toKey(new Date(y, mo, i + 1)))];
+          const activeIds = new Set(active.map((m) => m.id));
+          const markers = (k) => [
+            ...deadlines.filter((d) => d.due === k && activeIds.has(d.moduleId)).map((d) => d.moduleId),
+            ...EXAMS.filter((e) => e.date === k && !deadlines.some((d) => d.due === k && d.moduleId === e.moduleId)).map((e) => e.moduleId),
+          ];
+          const selDate = fromKey(sel);
+          const selWd = (selDate.getDay() + 6) % 7;
+          const selTeaching = selDate >= SEMESTER_START && selDate <= LECTURES_END && selWd <= 4;
+          const selLectures = selTeaching ? initialLectures.filter((l) => l.weekday === selWd && activeIds.has(l.moduleId)).sort((a, b) => (a.start || "").localeCompare(b.start || "")) : [];
+          const selDeadlines = list.filter((d) => d.due === sel);
+          const selExams = EXAMS.filter((e) => e.date === sel && !selDeadlines.some((d) => d.moduleId === e.moduleId));
+          const selSessions = STUDY_PLAN.filter((x) => x.date === sel);
+          const nothing = !selLectures.length && !selDeadlines.length && !selExams.length && !selSessions.length;
+          const monthName = calMonth.toLocaleDateString("de-CH", { month: "long", year: "numeric" });
+          return (
+            <>
+              <div className="cal">
+                <div className="calhead">
+                  <button className="calnav" onClick={() => setCalMonth(new Date(y, mo - 1, 1))} aria-label="Vorheriger Monat">‹</button>
+                  <b>{monthName}</b>
+                  <button className="calnav" onClick={() => setCalMonth(new Date(y, mo + 1, 1))} aria-label="Nächster Monat">›</button>
+                </div>
+                <div className="calgrid">
+                  {["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((w) => <span key={w} className="calwd">{w}</span>)}
+                  {cells.map((k, i) => k === null ? <span key={"e" + i} /> : (
+                    <button key={k} className={"calday" + (k === sel ? " sel" : "") + (k === todayKey ? " today" : "")} onClick={() => setSel(k)} aria-label={dayLabel(k)}>
+                      <span>{Number(k.slice(8))}</span>
+                      <span className="dots">{markers(k).slice(0, 3).map((id, j) => <i key={j} style={{ background: mod(id)?.color }} />)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Section title={(sel === todayKey ? "Heute, " : "") + dayLabel(sel)} />
+              {nothing && <p className="empty">Nichts geplant.</p>}
+              {selExams.map((e) => { const m = mod(e.moduleId); return (
+                <div key={e.moduleId} className="row" style={style(m)}>
+                  <Tile text={m.short} />
+                  <span className="grow"><span className="title">Prüfung {m.short}</span><span className="body">{e.start} – {e.end} · {e.room}</span></span>
+                </div>
+              ); })}
+              {selDeadlines.map((d) => <Deadline key={d.id} d={d} />)}
+              {selLectures.map((l) => <Lecture key={l.id} l={l} />)}
+              {selSessions.map((x) => <Session key={x.id} x={x} />)}
+              <Section title="Nächste Deadlines" action="Alle" onAction={() => setTab("deadlines")} />
+              {upcoming.length === 0 && <p className="empty">Keine offenen Deadlines.</p>}
+              {upcoming.slice(0, 3).map((d) => <Deadline key={d.id} d={d} />)}
+            </>
+          );
+        })()}
 
         {tab === "deadlines" && (
           <>

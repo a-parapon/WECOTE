@@ -120,3 +120,17 @@ select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .tabs button { min-width: 0; }
 .navicon { width: 46px; }
 .navlabel { white-space: nowrap; text-align: center; }
+
+.cal { padding: 12px 14px 8px; border-bottom: 1px solid var(--line); }
+.calhead { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 8px; }
+.calhead b { font-weight: 600; text-transform: capitalize; }
+.calnav { width: 34px; height: 34px; border-radius: 50%; border: 0; background: #f3f4f6; font-size: 1.3rem; line-height: 1; cursor: pointer; color: var(--accent); }
+.calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.calwd { font-size: .75rem; color: var(--muted); padding: 4px 0; }
+.calday { border: 0; background: transparent; border-radius: 12px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: inherit; font-size: .9rem; cursor: pointer; color: inherit; }
+.calday.today { font-weight: 700; color: var(--accent); }
+.calday.sel { background: var(--accent); color: #fff; }
+.calday:hover:not(.sel) { background: #eef2ff; }
+.dots { display: flex; gap: 3px; height: 6px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+.calday.sel .dots i { box-shadow: 0 0 0 1.5px #fff; }
