@@ -3,11 +3,15 @@ import { unterlagen } from "../lib/unterlagen";
 import { useEffect, useMemo, useState } from "react";
 import { ILIAS_URL, initialModules, initialLectures, initialDeadlines, LECTURES_END, SEMESTER_START } from "../lib/data";
 import { supabase, loadAll, saveAll } from "../lib/cloud";
+import { EXAMS, STUDY_PLAN } from "../lib/plan";
 import { listFiles, uploadFile, deleteFile } from "../lib/files";
 import { fromKey, lecturesSplit, sortedDeadlines, moduleProgress, semesterWeek, validateDeadline } from "../lib/logic";
 
 const STORAGE_KEY = "hslu-studienplaner-v2";
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr"];
+const PLAN_KEY = "hslu-plan-done";
+const dayLabel = (key) => fromKey(key).toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" });
+const shortDate = (key) => fromKey(key).toLocaleDateString("de-CH", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
 
 function Detail({ m, cloud }) {
   const z = initialModules.find((x) => x.id === m.id)?.zoom || "";
@@ -80,6 +84,15 @@ function Planner({ cloud, onLogout, today }) {
   const [loaded, setLoaded] = useState(false);
   const [pick, setPick] = useState("");
   const [adding, setAdding] = useState(false);
+  const [planDone, setPlanDone] = useState([]);
+  useEffect(() => {
+    try { const r = JSON.parse(localStorage.getItem(PLAN_KEY) || "[]"); if (Array.isArray(r)) setPlanDone(r); } catch (e) { /* ignorieren */ }
+  }, []);
+  const togglePlan = (id) => setPlanDone((cur) => {
+    const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+    try { localStorage.setItem(PLAN_KEY, JSON.stringify(next)); } catch (e) { /* ignorieren */ }
+    return next;
+  });
   const [confirmId, setConfirmId] = useState("");
   const [error, setError] = useState("");
   const [form, setForm] = useState({ title: "", moduleId: "wecote", due: "", weight: "" });
@@ -182,6 +195,27 @@ function Planner({ cloud, onLogout, today }) {
     );
   };
 
+  const Session = ({ x }) => {
+    const m = mod(x.moduleId);
+    if (!m) return null;
+    const done = planDone.includes(x.id);
+    return (
+      <label className={"row check" + (done ? " done" : "")} style={style(m)}>
+        <input className="box" type="checkbox" checked={done} onChange={() => togglePlan(x.id)} aria-label={x.topic + " als erledigt markieren"} />
+        <span className="grow">
+          <span className="title">{x.topic}</span>
+          <span className="body"><b className="dot">{m.short}</b> · {x.start} – {x.end}</span>
+        </span>
+      </label>
+    );
+  };
+  const todayKey = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+  const todaySessions = STUDY_PLAN.filter((x) => x.date === todayKey);
+  const futurePlan = STUDY_PLAN.filter((x) => x.date >= todayKey);
+  const days = [...new Set(futurePlan.map((x) => x.date))];
+  const planLeft = futurePlan.filter((x) => !planDone.includes(x.id)).length;
+  const daysTo = (key) => Math.round((fromKey(key) - today) / 86400000);
+
   const Section = ({ title, action, onAction }) => (
     <div className="section">
       <h2>{title}</h2>
@@ -194,8 +228,9 @@ function Planner({ cloud, onLogout, today }) {
     deadlines: ["Deadlines", open.length + " offen, " + (list.length - open.length) + " erledigt"],
     module: ["Module", "Semesterplan HS 2026"],
     material: ["Material", "Kursunterlagen als PDF"],
+    plan: ["Lernplan", planLeft + " Lernblöcke offen bis zu den Prüfungen"],
   };
-  const nav = [["woche", "Woche", "home"], ["deadlines", "Deadlines", "check"], ["module", "Module", "grid"], ["material", "Material", "file"]];
+  const nav = [["woche", "Woche", "home"], ["deadlines", "Deadlines", "check"], ["module", "Module", "grid"], ["material", "Material", "file"], ["plan", "Lernplan", "book"]];
 
   return (
     <div className="app">
@@ -216,6 +251,12 @@ function Planner({ cloud, onLogout, today }) {
             <Section title="Später diese Woche" />
             {split.later.length === 0 && <p className="empty">Keine weiteren Vorlesungen.</p>}
             {split.later.map((l) => <Lecture key={l.id} l={l} />)}
+            {todaySessions.length > 0 && (
+              <>
+                <Section title="Heute lernen" action="Lernplan" onAction={() => setTab("plan")} />
+                {todaySessions.map((x) => <Session key={x.id} x={x} />)}
+              </>
+            )}
             <Section title="Nächste Deadlines" action="Alle" onAction={() => setTab("deadlines")} />
             {upcoming.length === 0 && <p className="empty">Keine offenen Deadlines.</p>}
             {upcoming.slice(0, 3).map((d) => <Deadline key={d.id} d={d} />)}
@@ -296,6 +337,37 @@ function Planner({ cloud, onLogout, today }) {
           </>
         )}
 
+        {tab === "plan" && (
+          <>
+            <Section title="Prüfungen" />
+            {EXAMS.map((e) => {
+              const m = mod(e.moduleId);
+              const n = daysTo(e.date);
+              if (!m) return null;
+              return (
+                <div className="row stack" style={style(m)} key={e.id}>
+                  <Tile text={m.short} />
+                  <span className="grow">
+                    <span className="title">{e.title}</span>
+                    <span className="body">{shortDate(e.date)} · {e.start} – {e.end}</span>
+                    <span className="body">{e.room} · {e.note}</span>
+                  </span>
+                  <span className="weight">{n < 0 ? "vorbei" : n === 0 ? "heute" : "in " + n + " T."}</span>
+                </div>
+              );
+            })}
+            <Section title="Lernplan" />
+            {days.length === 0 && <p className="empty">Der Lernplan ist abgeschlossen.</p>}
+            {days.map((k) => (
+              <div key={k}>
+                <div className="dayhead">{k === todayKey ? "Heute, " : ""}{dayLabel(k)}</div>
+                {futurePlan.filter((x) => x.date === k).map((x) => <Session key={x.id} x={x} />)}
+              </div>
+            ))}
+            <p className="empty">Sonntage sind frei. Der Plan richtet sich nach deinem Google Calendar und lässt Platz vor den Prüfungen.</p>
+          </>
+        )}
+
         {tab === "material" && (
           <>
             <Section title="Kursunterlagen" />
@@ -334,6 +406,7 @@ const PATHS = {
   arrow: "M5 12h14M13 6l6 6-6 6",
   down: "M6 9l6 6 6-6",
   plus: "M12 5v14M5 12h14",
+  book: "M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10",
   out: "M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9",
 };
 function Icon({ name }) {
