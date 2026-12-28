@@ -8,6 +8,18 @@ import { listFiles, uploadFile, deleteFile } from "../lib/files";
 import { fromKey, toKey, lecturesSplit, sortedDeadlines, moduleProgress, semesterWeek, validateDeadline } from "../lib/logic";
 
 const STORAGE_KEY = "hslu-studienplaner-v2";
+// Ältere gespeicherte Stände können neue Module nicht kennen: fehlende Module samt ihren Deadlines ergänzen.
+function withMissing(mods, dls) {
+  const have = new Set(mods.map((m) => m.id));
+  const added = initialModules.filter((m) => !have.has(m.id));
+  if (!added.length) return { modules: mods, deadlines: dls };
+  const ids = new Set(added.map((m) => m.id));
+  const haveD = new Set(dls.map((d) => d.id));
+  return {
+    modules: [...mods, ...added],
+    deadlines: [...dls, ...initialDeadlines.filter((d) => ids.has(d.moduleId) && !haveD.has(d.id))],
+  };
+}
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr"];
 const PLAN_KEY = "hslu-plan-done";
 const CUSTOM_KEY = "hslu-plan-custom";
@@ -124,7 +136,7 @@ function Planner({ cloud, onLogout, today }) {
     if (cloud) {
       loadAll()
         .then((r) => {
-          if (r.modules.length) { setModules(r.modules); setDeadlines(r.deadlines); }
+          if (r.modules.length) { const w = withMissing(r.modules, r.deadlines); setModules(w.modules); setDeadlines(w.deadlines); }
           setLoaded(true);
         })
         .catch((e) => { console.error(e); setError("Daten konnten nicht geladen werden."); setLoaded(true); });
@@ -135,8 +147,9 @@ function Planner({ cloud, onLogout, today }) {
       if (raw) {
         const s = JSON.parse(raw);
         if (Array.isArray(s.modules) && Array.isArray(s.deadlines)) {
-          setModules(s.modules);
-          setDeadlines(s.deadlines);
+          const r = withMissing(s.modules, s.deadlines);
+          setModules(r.modules);
+          setDeadlines(r.deadlines);
         }
       }
     } catch (e) {
@@ -236,7 +249,7 @@ function Planner({ cloud, onLogout, today }) {
   const todayKey = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
   const todaySessions = plan.filter((x) => x.date === todayKey);
   const futurePlan = plan.filter((x) => x.date >= todayKey);
-  const days = [...new Set(futurePlan.map((x) => x.date))];
+  const days = [...new Set(futurePlan.filter((x) => mod(x.moduleId)).map((x) => x.date))];
   const homeSessions = futurePlan.filter((x) => !planDone.includes(x.id)).slice(0, 3);
   const homeDays = [...new Set(homeSessions.map((x) => x.date))];
   const nextExam = EXAMS.find((e) => e.date >= todayKey);
