@@ -181,7 +181,7 @@ function Planner({ cloud, onLogout, today, guest }) {
   const list = useMemo(() => sortedDeadlines(deadlines, modules), [deadlines, modules]);
   const open = list.filter((d) => !d.done);
   const week = semesterWeek(today, SEMESTER_START);
-  const upcoming = open.filter((d) => fromKey(d.due) >= today);
+  const upcoming = list.filter((d) => fromKey(d.due) >= today);
   const dateText = today.toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   const toggle = (id) => setDeadlines((ds) => ds.map((d) => (d.id === id ? { ...d, done: !d.done } : d)));
@@ -361,7 +361,7 @@ function Planner({ cloud, onLogout, today, guest }) {
               {selLectures.map((l) => <Lecture key={l.id} l={l} />)}
               {selSessions.map((x) => <Session key={x.id} x={x} />)}
               <Section title="Nächste Deadlines" action="Alle" onAction={() => setTab("deadlines")} />
-              {upcoming.length === 0 && <p className="empty">Keine offenen Deadlines.</p>}
+              {upcoming.length === 0 && <p className="empty">Keine kommenden Deadlines.</p>}
               {upcoming.slice(0, 3).map((d) => <Deadline key={d.id} d={d} />)}
             </>
           );
